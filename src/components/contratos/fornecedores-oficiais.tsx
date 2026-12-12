@@ -13,6 +13,7 @@ import {
   textoVinculo,
 } from "@/lib/contratos-pncp";
 import { formatReais } from "@/lib/format";
+import { ISSUES_URL } from "@/lib/site";
 
 const dataBr = (iso?: string | null) =>
   iso ? iso.slice(0, 10).split("-").reverse().join("/") : "";
@@ -218,7 +219,7 @@ export function FornecedoresOficiais({
         </Link>{" "}
         ·{" "}
         <a
-          href="https://github.com/Enrikenobi/observa-brasil-data/issues/new/choose"
+          href={ISSUES_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="text-primary underline-offset-4 hover:underline"

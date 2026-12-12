@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-USER_AGENT = "observa-brasil-etl/1.0 (+https://github.com/Enrikenobi/observa-brasil-data)"
+USER_AGENT = "bem-te-vi-etl/1.0 (+https://github.com/Enrikenobi/bem-te-vi)"
 CACHE_DIR = Path(os.environ.get("OBSERVA_ETL_CACHE", Path(__file__).resolve().parent.parent / ".cache"))
 
 

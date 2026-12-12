@@ -2,8 +2,8 @@
 
 **Para onde vai o dinheiro das prefeituras e dos estados, contado com dados públicos oficiais.**
 
-[![CI](https://github.com/Enrikenobi/observa-brasil-data/actions/workflows/ci.yml/badge.svg)](https://github.com/Enrikenobi/observa-brasil-data/actions/workflows/ci.yml)
-[![ETL dados públicos](https://github.com/Enrikenobi/observa-brasil-data/actions/workflows/etl.yml/badge.svg)](https://github.com/Enrikenobi/observa-brasil-data/actions/workflows/etl.yml)
+[![CI](https://github.com/Enrikenobi/bem-te-vi/actions/workflows/ci.yml/badge.svg)](https://github.com/Enrikenobi/bem-te-vi/actions/workflows/ci.yml)
+[![ETL dados públicos](https://github.com/Enrikenobi/bem-te-vi/actions/workflows/etl.yml/badge.svg)](https://github.com/Enrikenobi/bem-te-vi/actions/workflows/etl.yml)
 [![Licença do código: MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-blue)](LICENSE)
 [![Licença dos dados: CC BY 4.0](https://img.shields.io/badge/dados-CC%20BY%204.0-green)](LICENSE-DADOS.md)
 
@@ -87,7 +87,7 @@ pesquisa ou outro site, desde que cite o Bem-te-vi e as fontes oficiais.
 Requisitos: [Bun](https://bun.sh) 1.4+ (o projeto usa `bun.lock`; não use `npm install`).
 
 ```bash
-git clone https://github.com/Enrikenobi/observa-brasil-data.git
+git clone https://github.com/Enrikenobi/bem-te-vi.git
 cd observa-brasil-data
 bun install
 cp .env.example .env    # já aponta para os dados reais em public/data/v2
@@ -148,7 +148,7 @@ Hospedagem na Vercel ([`docs/deploy-vercel.md`](docs/deploy-vercel.md)). Um banc
 Correções de dados, novas fontes, melhorias de texto e de acessibilidade são muito
 bem-vindas. Leia o [guia de contribuição](CONTRIBUTING.md) antes de abrir um PR. Achou
 um número que não bate com a fonte oficial? Abra uma
-[issue de dado incorreto](https://github.com/Enrikenobi/observa-brasil-data/issues/new?template=dado_incorreto.yml).
+[issue de dado incorreto](https://github.com/Enrikenobi/bem-te-vi/issues/new?template=dado_incorreto.yml).
 
 ## Licença
 
