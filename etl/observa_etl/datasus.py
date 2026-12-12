@@ -17,7 +17,7 @@ import urllib.request
 log = logging.getLogger("observa_etl")
 
 TABNET = "http://tabnet.datasus.gov.br/cgi"
-USER_AGENT = "observa-brasil-etl/1.0 (+https://github.com/Enrikenobi/observa-brasil-data)"
+USER_AGENT = "bem-te-vi-etl/1.0 (+https://github.com/Enrikenobi/bem-te-vi)"
 FONTES = {
     # def, prefixo do arquivo por ano, incremento (por residência)
     "obitos_infantis": ("sim/cnv/inf10br.def", "infbr", "Óbitos_p/Residênc"),

@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useFontesDadosData, useObservaDataSource } from "@/hooks/use-observa-data";
+import { ISSUES_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/metodologia")({
   head: () => ({
@@ -330,7 +331,7 @@ function MetodologiaPage() {
               de sócio aparece só como a Receita publica, mascarado, e não mostramos endereços.
               Achou um erro?{" "}
               <a
-                href="https://github.com/Enrikenobi/observa-brasil-data/issues/new/choose"
+                href={ISSUES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary underline-offset-4 hover:underline"

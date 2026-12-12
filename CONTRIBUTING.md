@@ -6,11 +6,11 @@ uma fonte, melhorar um texto ou escrever código.
 
 ## Formas de ajudar sem programar
 
-- **Achou um número errado?** Abra uma [issue de dado incorreto](https://github.com/Enrikenobi/observa-brasil-data/issues/new?template=dado_incorreto.yml)
+- **Achou um número errado?** Abra uma [issue de dado incorreto](https://github.com/Enrikenobi/bem-te-vi/issues/new?template=dado_incorreto.yml)
   com o município (ou código IBGE), o ano, o valor que aparece no site e o link da fonte oficial.
-- **Algo quebrado ou confuso no site?** Abra uma [issue de bug](https://github.com/Enrikenobi/observa-brasil-data/issues/new?template=bug.yml).
+- **Algo quebrado ou confuso no site?** Abra uma [issue de bug](https://github.com/Enrikenobi/bem-te-vi/issues/new?template=bug.yml).
 - **Conhece uma base pública útil** (com API ou arquivo aberto)? Sugira em uma
-  [issue de ideia ou fonte](https://github.com/Enrikenobi/observa-brasil-data/issues/new?template=ideia.yml).
+  [issue de ideia ou fonte](https://github.com/Enrikenobi/bem-te-vi/issues/new?template=ideia.yml).
 
 ## Preparar o ambiente
 
