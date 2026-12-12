@@ -52,6 +52,10 @@
   --color-seq-5: var(--seq-5);
   --color-seq-6: var(--seq-6);
   --color-seq-7: var(--seq-7);
+  --color-brasil-verde: var(--brasil-verde);
+  --color-brasil-amarelo: var(--brasil-amarelo);
+  --color-brasil-azul: var(--brasil-azul);
+  --color-brasil-azul-fundo: var(--brasil-azul-fundo);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -65,12 +69,18 @@
 /*
  * Bem-te-vi — painel de dados editorial (referência: ceap.escoladados.com).
  * Fundo off-white quente, cartões brancos arredondados com sombra suave,
- * verde-petróleo como cor de marca, números em fonte monoespaçada.
+ * verde-bandeira como cor de marca (amarelo e azul nos destaques), números em fonte monoespaçada.
  * Séries validadas para daltonismo (skill dataviz): claro pior CVD ΔE ≥ 8,
  * escuro idem. Série 2 (ocre) usa sempre rótulo ou tabela junto.
  */
 :root {
   --radius: 0.75rem;
+
+  /* Cores da bandeira: verde (marca), amarelo e azul (destaques) */
+  --brasil-verde: #009c3b;
+  --brasil-amarelo: #ffd21f;
+  --brasil-azul: #1e4fa3;
+  --brasil-azul-fundo: #002776;
 
   --background: #f7f6f3;
   --foreground: #1a1918;
@@ -81,7 +91,7 @@
   --popover: #ffffff;
   --popover-foreground: #1a1918;
 
-  --primary: #2d7a77;
+  --primary: #007a3d;
   --primary-foreground: #ffffff;
 
   --secondary: #f2f1ef;
@@ -90,8 +100,8 @@
   --muted: #f2f1ef;
   --muted-foreground: #6b6964;
 
-  --accent: #e9f2f1;
-  --accent-foreground: #1f5c59;
+  --accent: #e5f3ea;
+  --accent-foreground: #005c2e;
 
   --destructive: #c0392b;
   --destructive-foreground: #ffffff;
@@ -105,11 +115,11 @@
 
   --border: #e7e5e1;
   --input: #dedcd7;
-  --ring: #2d7a77;
+  --ring: #007a3d;
 
-  --highlight: #2d7a77;
+  --highlight: #007a3d;
   --shadow-card: 0 4px 24px -4px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
-  --page-glow: rgb(45 122 119 / 0.07);
+  --page-glow: rgb(255 210 31 / 0.1);
 
   /* Gráficos — ordem fixa, nunca reciclar */
   --chart-1: #008c80;
@@ -122,43 +132,45 @@
   --chart-grid: #eeece8;
   --chart-axis: #75736e;
 
-  /* Escala sequencial (verde-petróleo, claro → escuro) */
-  --seq-1: #dff2ef;
-  --seq-2: #b3e0d9;
-  --seq-3: #7fc8bd;
-  --seq-4: #45ab9e;
-  --seq-5: #008c80;
-  --seq-6: #006f66;
-  --seq-7: #00524b;
+  /* Escala sequencial (verde, claro → escuro) */
+  --seq-1: #e3f4e8;
+  --seq-2: #b7e2c5;
+  --seq-3: #80c99b;
+  --seq-4: #44aa6c;
+  --seq-5: #008a44;
+  --seq-6: #006d36;
+  --seq-7: #004f27;
   --map-ink-on-strong: #ffffff;
   --map-ink-on-soft: #1a1918;
 
   --sidebar: #f2f1ef;
   --sidebar-foreground: #5c5a56;
-  --sidebar-primary: #2d7a77;
+  --sidebar-primary: #007a3d;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #dcebe9;
-  --sidebar-accent-foreground: #1f5c59;
+  --sidebar-accent: #dcefe2;
+  --sidebar-accent-foreground: #005c2e;
   --sidebar-border: #e2e0dc;
-  --sidebar-ring: #2d7a77;
+  --sidebar-ring: #007a3d;
 }
 
 .dark {
   color-scheme: dark;
+  --brasil-azul: #7aa5f2;
+  --brasil-azul-fundo: #0b2a66;
   --background: #0a0a0c;
   --foreground: #ececee;
   --card: #131417;
   --card-foreground: #ececee;
   --popover: #17181c;
   --popover-foreground: #ececee;
-  --primary: #4fb8b2;
-  --primary-foreground: #06201e;
+  --primary: #3ecf7a;
+  --primary-foreground: #04210f;
   --secondary: #1b1d21;
   --secondary-foreground: #ececee;
   --muted: #1b1d21;
   --muted-foreground: #9d9fa6;
-  --accent: #15292a;
-  --accent-foreground: #9fdcd7;
+  --accent: #12271a;
+  --accent-foreground: #9fe3b9;
   --destructive: #eb6263;
   --destructive-foreground: #ffffff;
   --success: #4caf50;
@@ -168,10 +180,10 @@
   --warning-ink: #e9b65a;
   --border: #24262b;
   --input: #2e3137;
-  --ring: #4fb8b2;
-  --highlight: #4fb8b2;
+  --ring: #3ecf7a;
+  --highlight: #3ecf7a;
   --shadow-card: 0 4px 24px -4px rgb(0 0 0 / 0.5);
-  --page-glow: rgb(79 184 178 / 0.06);
+  --page-glow: rgb(62 207 122 / 0.06);
   --chart-1: #12a89d;
   --chart-2: #c98e12;
   --chart-3: #4f8fd6;
@@ -182,23 +194,23 @@
   --chart-grid: #1f2125;
   --chart-axis: #8b8e95;
   /* Sequencial no escuro: mais valor = mais luz */
-  --seq-1: #0b2624;
-  --seq-2: #0d3f3b;
-  --seq-3: #0f5c55;
-  --seq-4: #12806f;
-  --seq-5: #12a89d;
-  --seq-6: #5cc8bf;
-  --seq-7: #aee5df;
+  --seq-1: #0b2615;
+  --seq-2: #0d3f21;
+  --seq-3: #0f5c30;
+  --seq-4: #138043;
+  --seq-5: #1fa85a;
+  --seq-6: #5cc886;
+  --seq-7: #aee5c2;
   --map-ink-on-strong: #0a0a0c;
   --map-ink-on-soft: #ffffff;
   --sidebar: #0f1012;
   --sidebar-foreground: #b9bbc0;
-  --sidebar-primary: #4fb8b2;
-  --sidebar-primary-foreground: #06201e;
-  --sidebar-accent: #15292a;
-  --sidebar-accent-foreground: #9fdcd7;
+  --sidebar-primary: #3ecf7a;
+  --sidebar-primary-foreground: #04210f;
+  --sidebar-accent: #12271a;
+  --sidebar-accent-foreground: #9fe3b9;
   --sidebar-border: #1f2125;
-  --sidebar-ring: #4fb8b2;
+  --sidebar-ring: #3ecf7a;
 }
 
 @layer base {
@@ -275,4 +287,41 @@
 .recharts-label-list text {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Faixa com as cores da bandeira, usada sob o cabeçalho. */
+.faixa-brasil {
+  background: linear-gradient(
+    90deg,
+    var(--brasil-verde) 0 55%,
+    var(--brasil-amarelo) 55% 80%,
+    var(--brasil-azul) 80% 100%
+  );
+}
+
+/* Grifo amarelo atrás de uma palavra de destaque. */
+.grifo-amarelo {
+  background-image: linear-gradient(
+    transparent 62%,
+    color-mix(in oklab, var(--brasil-amarelo) 75%, transparent) 62%
+  );
+  padding: 0 0.08em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.dark .grifo-amarelo {
+  background-image: linear-gradient(
+    transparent 66%,
+    color-mix(in oklab, var(--brasil-amarelo) 45%, transparent) 66%
+  );
+}
+
+/* Espaço para a barra de abas do celular e a área segura do iPhone. */
+.pb-tabbar {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .pb-tabbar {
+    padding-bottom: 0;
+  }
 }

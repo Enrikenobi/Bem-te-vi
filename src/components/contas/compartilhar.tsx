@@ -33,11 +33,11 @@ async function desenharCard({ titulo, subtitulo, frases, caminho }: CardInfo): P
   await document.fonts?.ready;
   ctx.fillStyle = "#f7f6f3";
   ctx.fillRect(0, 0, lado, lado);
-  ctx.fillStyle = "#2d7a77";
+  ctx.fillStyle = "#007a3d";
   ctx.fillRect(0, 0, lado, 16);
   ctx.fillRect(72, 110, 10, 130);
 
-  ctx.fillStyle = "#2d7a77";
+  ctx.fillStyle = "#007a3d";
   ctx.font = "600 30px 'Source Sans 3', sans-serif";
   ctx.fillText("OBSERVA BRASIL · DADOS OFICIAIS", 72, 80);
   ctx.fillStyle = "#1c1c1c";
@@ -52,7 +52,7 @@ async function desenharCard({ titulo, subtitulo, frases, caminho }: CardInfo): P
   ctx.font = "400 38px 'Source Sans 3', sans-serif";
   for (const frase of frases) {
     const linhas = quebrarLinhas(ctx, frase, lado - 200);
-    ctx.fillStyle = "#2d7a77";
+    ctx.fillStyle = "#007a3d";
     ctx.beginPath();
     ctx.arc(86, y - 12, 9, 0, Math.PI * 2);
     ctx.fill();
@@ -68,7 +68,7 @@ async function desenharCard({ titulo, subtitulo, frases, caminho }: CardInfo): P
   ctx.fillStyle = "#5f5f5f";
   ctx.font = "400 26px 'Source Sans 3', sans-serif";
   ctx.fillText("Fontes: Tesouro Nacional (SICONFI, CAPAG, emendas) e IBGE", 72, lado - 90);
-  ctx.fillStyle = "#2d7a77";
+  ctx.fillStyle = "#007a3d";
   ctx.font = "600 30px 'JetBrains Mono', monospace";
   ctx.fillText(`${window.location.host}${caminho}`, 72, lado - 44);
 

@@ -23,6 +23,7 @@ import { useMemo } from "react";
 import { BrandMark } from "@/components/app-sidebar";
 import { BuscaGlobal } from "@/components/busca-global";
 import { DataSourceBanner } from "@/components/data-source-banner";
+import { TabBarLanding } from "@/components/tab-bar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useEmendasResumo, useFontesDadosData, useMunicipiosData } from "@/hooks/use-observa-data";
 import { contagensContas, temContas } from "@/lib/contas";
@@ -89,7 +90,7 @@ function LandingPage() {
   const n = useNumeros();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="pb-tabbar min-h-screen bg-background text-foreground">
       <LandingHeader />
       <DataSourceBanner />
       <main id="conteudo">
@@ -100,6 +101,7 @@ function LandingPage() {
         <CodigoAberto />
       </main>
       <LandingFooter />
+      <TabBarLanding />
     </div>
   );
 }
@@ -144,6 +146,7 @@ function LandingHeader() {
           </Link>
         </nav>
       </div>
+      <div aria-hidden className="faixa-brasil h-[3px]" />
     </header>
   );
 }
@@ -166,7 +169,7 @@ function Hero({ n }: { n: Numeros }) {
             Dados públicos dos municípios brasileiros
           </p>
           <h1 className="mt-3 text-balance text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-[3.5rem]">
-            Para onde vai o dinheiro da sua cidade?
+            Para onde vai o dinheiro da <span className="grifo-amarelo">sua cidade</span>?
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
             Descubra se a prefeitura gasta mais do que arrecada, quem paga as contas, quais
@@ -505,9 +508,9 @@ function CodigoAberto() {
       aria-labelledby="aberto-titulo"
       className="mx-auto w-full max-w-6xl px-4 py-16 md:px-6 md:py-24"
     >
-      <div className="grid gap-8 rounded-2xl bg-primary p-6 text-primary-foreground md:p-10 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+      <div className="grid gap-8 rounded-2xl bg-brasil-azul-fundo p-6 text-white md:p-10 lg:grid-cols-[1.4fr_1fr] lg:items-center">
         <div className="min-w-0">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] opacity-80">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brasil-amarelo">
             Código aberto
           </p>
           <h2 id="aberto-titulo" className="mt-2 text-balance text-3xl font-bold leading-tight">
@@ -524,7 +527,7 @@ function CodigoAberto() {
             href={REPO_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-background px-5 font-semibold text-foreground hover:bg-background/90"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brasil-amarelo px-5 font-semibold text-[#1a1918] hover:brightness-95"
           >
             <Github aria-hidden className="h-5 w-5" />
             Ver o repositório
@@ -533,7 +536,7 @@ function CodigoAberto() {
             href={ISSUES_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-primary-foreground/40 px-5 font-semibold hover:bg-primary-foreground/10"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/40 px-5 font-semibold hover:bg-white/10"
           >
             <MessageSquareWarning aria-hidden className="h-5 w-5" />
             Avisar de um erro nos dados
