@@ -18,11 +18,11 @@ import { useFontesDadosData, useObservaDataSource } from "@/hooks/use-observa-da
 export const Route = createFileRoute("/metodologia")({
   head: () => ({
     meta: [
-      { title: "Metodologia — Observa Brasil" },
+      { title: "Metodologia — Bem-te-vi" },
       {
         name: "description",
         content:
-          "Fontes, critérios, fórmulas e regras analíticas utilizadas pela plataforma Observa Brasil.",
+          "Fontes, critérios, fórmulas e regras analíticas utilizadas pela plataforma Bem-te-vi.",
       },
     ],
   }),
@@ -69,7 +69,7 @@ const alertRules = [
   {
     title: "Score municipal crítico",
     description: "Gera alerta crítico quando o score municipal fica abaixo de 45 pontos.",
-    source: "Score Municipal Observa Brasil",
+    source: "Score Municipal Bem-te-vi",
   },
 ];
 
@@ -184,7 +184,7 @@ function MetodologiaPage() {
               <h2 className="font-display text-xl font-semibold">Visão Geral</h2>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              O Observa Brasil organiza dados públicos municipais em uma camada canônica, calcula
+              O Bem-te-vi organiza dados públicos municipais em uma camada canônica, calcula
               indicadores derivados e gera alertas auditáveis. Nesta fase, os dados ainda são
               demonstrativos, mas o desenho técnico já separa fonte, cálculo, classificação e
               explicação para preparar a sincronização com APIs reais.

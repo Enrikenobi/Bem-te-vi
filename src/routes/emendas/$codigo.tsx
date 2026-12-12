@@ -23,7 +23,7 @@ import { municipioPathParam } from "@/lib/municipio-url";
 export const Route = createFileRoute("/emendas/$codigo")({
   head: () => ({
     meta: [
-      { title: "Para onde foram as emendas — Observa Brasil" },
+      { title: "Para onde foram as emendas — Bem-te-vi" },
       {
         name: "description",
         content:

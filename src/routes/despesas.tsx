@@ -44,7 +44,7 @@ import { municipioPathParam } from "@/lib/municipio-url";
 export const Route = createFileRoute("/despesas")({
   head: () => ({
     meta: [
-      { title: "Despesas — Observa Brasil" },
+      { title: "Despesas — Bem-te-vi" },
       {
         name: "description",
         content: "Análise das despesas municipais por função, pressão fiscal e evolução temporal.",

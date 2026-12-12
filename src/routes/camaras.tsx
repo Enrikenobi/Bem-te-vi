@@ -25,7 +25,7 @@ import { pct1, reaisCheio } from "@/lib/politica";
 export const Route = createFileRoute("/camaras")({
   head: () => ({
     meta: [
-      { title: "Quanto custam as câmaras de vereadores — Observa Brasil" },
+      { title: "Quanto custam as câmaras de vereadores — Bem-te-vi" },
       {
         name: "description",
         content:

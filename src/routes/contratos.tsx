@@ -27,7 +27,7 @@ import { municipioPathParam } from "@/lib/municipio-url";
 export const Route = createFileRoute("/contratos")({
   head: () => ({
     meta: [
-      { title: "Para quem as prefeituras pagam — Observa Brasil" },
+      { title: "Para quem as prefeituras pagam — Bem-te-vi" },
       {
         name: "description",
         content:

@@ -15,7 +15,7 @@ body:
     id: pagina
     attributes:
       label: Link da página do site
-      placeholder: https://observa-brasil-data.vercel.app/municipios/3509502
+      placeholder: https://bemtevi-br.vercel.app/municipios/3509502
   - type: input
     id: ano
     attributes:

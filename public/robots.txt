@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://observa-brasil-data.vercel.app/sitemap.xml
+Sitemap: https://bemtevi-br.vercel.app/sitemap.xml

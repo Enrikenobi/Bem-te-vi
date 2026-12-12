@@ -85,20 +85,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#f7f6f3" },
-      { title: "Observa Brasil — Dados públicos municipais" },
+      { title: "Bem-te-vi — Dados públicos municipais" },
       {
         name: "description",
         content:
           "Plataforma nacional de análise de dados públicos municipais, transparência e indicadores socioeconômicos.",
       },
-      { property: "og:title", content: "Observa Brasil — Dados públicos municipais" },
+      { property: "og:title", content: "Bem-te-vi — Dados públicos municipais" },
       {
         property: "og:description",
         content:
           "Plataforma nacional de análise de dados públicos municipais, transparência e indicadores socioeconômicos.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:title", content: "Observa Brasil — Dados públicos municipais" },
+      { name: "twitter:title", content: "Bem-te-vi — Dados públicos municipais" },
       {
         name: "twitter:description",
         content:
@@ -106,17 +106,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         property: "og:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/124eac51-654c-4ec2-94af-f9e427a0c17c/id-preview-36367711--9400f42e-ff29-402b-bb0c-1f6162f63cec.lovable.app-1780363685127.png",
+        content: "https://bemtevi-br.vercel.app/og.png",
       },
       {
         name: "twitter:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/124eac51-654c-4ec2-94af-f9e427a0c17c/id-preview-36367711--9400f42e-ff29-402b-bb0c-1f6162f63cec.lovable.app-1780363685127.png",
+        content: "https://bemtevi-br.vercel.app/og.png",
       },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

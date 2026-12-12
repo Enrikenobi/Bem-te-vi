@@ -48,7 +48,7 @@ COLUNAS_MUNICIPIO = [
     "contratosValor", "contratosTop1",
 ]
 FONTES = ["propria", "uniao", "estado", "fundeb", "emprestimos", "outras"]
-SITE_URL = "https://observa-brasil-data.vercel.app"
+SITE_URL = "https://bemtevi-br.vercel.app"
 
 # Campos do contrato que ainda não têm fonte oficial integrada. O site mostra "sem dado" para eles
 # (nunca um número estimado) e lista estes nomes na Metodologia. O nome da chave
@@ -940,7 +940,7 @@ def publicar(indice: dict, detalhes: dict[str, dict], sitemap: str, out_dir: Pat
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(description="ETL de dados públicos do Observa Brasil.")
+    parser = argparse.ArgumentParser(description="ETL de dados públicos do Bem-te-vi.")
     sub = parser.add_subparsers(dest="etapa", required=True)
 
     p_base = sub.add_parser("base", help="IBGE + FPM de todos os municípios")

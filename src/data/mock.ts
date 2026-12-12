@@ -1,4 +1,4 @@
-// Dados fictícios para demonstração — Observa Brasil
+// Dados fictícios para demonstração — Bem-te-vi
 
 export type Municipio = {
   id: string;

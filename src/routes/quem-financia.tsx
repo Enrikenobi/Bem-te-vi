@@ -25,7 +25,7 @@ import type { Municipio } from "@/lib/observa-data";
 export const Route = createFileRoute("/quem-financia")({
   head: () => ({
     meta: [
-      { title: "Quem financia as cidades — Observa Brasil" },
+      { title: "Quem financia as cidades — Bem-te-vi" },
       {
         name: "description",
         content:

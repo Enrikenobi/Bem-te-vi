@@ -30,7 +30,7 @@ import { formatNum, formatReais, normalizeSearch } from "@/lib/format";
 export const Route = createFileRoute("/emendas/")({
   head: () => ({
     meta: [
-      { title: "Quem mais mandou emendas para as prefeituras — Observa Brasil" },
+      { title: "Quem mais mandou emendas para as prefeituras — Bem-te-vi" },
       {
         name: "description",
         content:

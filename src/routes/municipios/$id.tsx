@@ -74,7 +74,7 @@ export const Route = createFileRoute("/municipios/$id")({
     const municipio = municipios.find((m) => m.id === municipioIdFromParam(params.id));
     return {
       meta: [
-        { title: municipio ? `${municipio.nome} — Observa Brasil` : "Município — Observa Brasil" },
+        { title: municipio ? `${municipio.nome} — Bem-te-vi` : "Município — Bem-te-vi" },
         {
           name: "description",
           content: municipio

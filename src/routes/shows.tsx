@@ -29,7 +29,7 @@ import {
 export const Route = createFileRoute("/shows")({
   head: () => ({
     meta: [
-      { title: "Quanto as prefeituras gastam com shows — Observa Brasil" },
+      { title: "Quanto as prefeituras gastam com shows — Bem-te-vi" },
       {
         name: "description",
         content:

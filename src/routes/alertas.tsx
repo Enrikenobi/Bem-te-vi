@@ -13,7 +13,7 @@ import { formatDateBR } from "@/lib/observa-data";
 export const Route = createFileRoute("/alertas")({
   head: () => ({
     meta: [
-      { title: "Alertas — Observa Brasil" },
+      { title: "Alertas — Bem-te-vi" },
       {
         name: "description",
         content: "Feed de alertas e eventos críticos detectados nos municípios monitorados.",

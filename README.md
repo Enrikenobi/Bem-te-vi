@@ -1,4 +1,4 @@
-# Observa Brasil
+# Bem-te-vi
 
 **Para onde vai o dinheiro das prefeituras e dos estados, contado com dados públicos oficiais.**
 
@@ -7,9 +7,9 @@
 [![Licença do código: MIT](https://img.shields.io/badge/c%C3%B3digo-MIT-blue)](LICENSE)
 [![Licença dos dados: CC BY 4.0](https://img.shields.io/badge/dados-CC%20BY%204.0-green)](LICENSE-DADOS.md)
 
-🌐 **Site:** <https://observa-brasil-data.vercel.app>
+🌐 **Site:** <https://bemtevi-br.vercel.app>
 
-O Observa Brasil junta as contas dos **5.569 municípios** e dos **27 estados** num só
+O Bem-te-vi junta as contas dos **5.569 municípios** e dos **27 estados** num só
 lugar e responde perguntas que qualquer pessoa deveria conseguir responder sobre a
 própria cidade:
 
@@ -59,7 +59,7 @@ em `metadata.camposSimulados` e num aviso no próprio site.
 > ao Tesouro e ao PNCP, com os erros de digitação que vierem junto (contratos acima de
 > R$ 5 milhões ficam marcados e fora das somas). Municípios com até 20 mil habitantes
 > só são obrigados a publicar no PNCP a partir de 2027. Déficit num ano não é, sozinho,
-> sinal de má gestão: leia a [metodologia](https://observa-brasil-data.vercel.app/metodologia).
+> sinal de má gestão: leia a [metodologia](https://bemtevi-br.vercel.app/metodologia).
 
 ## Usar os dados sem rodar nada
 
@@ -75,12 +75,12 @@ servidos pelo site:
 | `saude.json`, `shows/{UF}.json` | mortalidade infantil e gasto com shows                                                                                     |
 
 ```bash
-curl -s https://observa-brasil-data.vercel.app/data/v2/municipios/3550308.json | jq '.'
+curl -s https://bemtevi-br.vercel.app/data/v2/municipios/3550308.json | jq '.'
 ```
 
 O formato está tipado em [`src/lib/api/contracts-v2.ts`](src/lib/api/contracts-v2.ts).
 Os dados são publicados sob [CC BY 4.0](LICENSE-DADOS.md): pode usar em reportagem,
-pesquisa ou outro site, desde que cite o Observa Brasil e as fontes oficiais.
+pesquisa ou outro site, desde que cite o Bem-te-vi e as fontes oficiais.
 
 ## Rodar o site localmente
 
@@ -156,4 +156,4 @@ um número que não bate com a fonte oficial? Abra uma
 - **Dados publicados** em `public/data/`: [CC BY 4.0](LICENSE-DADOS.md). As bases de origem
   são dados abertos do governo federal; cite também a fonte oficial de cada número.
 
-O Observa Brasil é um projeto independente e não tem vínculo com nenhum órgão público.
+O Bem-te-vi é um projeto independente e não tem vínculo com nenhum órgão público.

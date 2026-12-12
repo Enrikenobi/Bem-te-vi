@@ -12,7 +12,7 @@ export function TopBar() {
 
         {/* Abaixo de 360 px (iPhone SE antigo) o nome sai para caber o seletor, o tema e a busca. */}
         <span className="hidden whitespace-nowrap text-base font-bold min-[360px]:inline md:hidden">
-          Observa <span className="text-primary">Brasil</span>
+          Bem-te-<span className="text-primary">vi</span>
         </span>
 
         <BuscaGlobal />

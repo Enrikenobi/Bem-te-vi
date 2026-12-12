@@ -25,7 +25,7 @@ import { useRegionalAnalyticsData, useStateAnalyticsData } from "@/hooks/use-obs
 export const Route = createFileRoute("/mapa")({
   head: () => ({
     meta: [
-      { title: "Mapa Interativo — Observa Brasil" },
+      { title: "Mapa Interativo — Bem-te-vi" },
       {
         name: "description",
         content: "Mapa do Brasil com os indicadores municipais por estado e por região.",

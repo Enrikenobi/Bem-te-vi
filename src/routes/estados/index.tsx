@@ -20,7 +20,7 @@ import { formatNum, formatReais } from "@/lib/format";
 export const Route = createFileRoute("/estados/")({
   head: () => ({
     meta: [
-      { title: "As contas dos 27 estados — Observa Brasil" },
+      { title: "As contas dos 27 estados — Bem-te-vi" },
       {
         name: "description",
         content:

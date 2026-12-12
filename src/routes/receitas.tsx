@@ -42,7 +42,7 @@ import { municipioPathParam } from "@/lib/municipio-url";
 export const Route = createFileRoute("/receitas")({
   head: () => ({
     meta: [
-      { title: "Receitas — Observa Brasil" },
+      { title: "Receitas — Bem-te-vi" },
       {
         name: "description",
         content:

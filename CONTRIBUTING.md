@@ -1,6 +1,6 @@
 # Como contribuir
 
-Obrigado pelo interesse! O Observa Brasil é feito para que qualquer pessoa entenda as
+Obrigado pelo interesse! O Bem-te-vi é feito para que qualquer pessoa entenda as
 contas públicas da própria cidade, então toda ajuda conta: corrigir um número, sugerir
 uma fonte, melhorar um texto ou escrever código.
 

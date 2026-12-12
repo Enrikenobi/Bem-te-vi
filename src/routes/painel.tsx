@@ -26,7 +26,7 @@ import { formatNum } from "@/lib/observa-data";
 export const Route = createFileRoute("/painel")({
   head: () => ({
     meta: [
-      { title: "Painel geral — Observa Brasil" },
+      { title: "Painel geral — Bem-te-vi" },
       {
         name: "description",
         content: "Visão consolidada de receitas, despesas e alertas municipais.",

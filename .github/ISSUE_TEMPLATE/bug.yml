@@ -7,7 +7,7 @@ body:
     id: pagina
     attributes:
       label: Página
-      placeholder: https://observa-brasil-data.vercel.app/contas
+      placeholder: https://bemtevi-br.vercel.app/contas
     validations:
       required: true
   - type: textarea

@@ -37,9 +37,9 @@ const DESCRICAO =
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Observa Brasil — Para onde vai o dinheiro da sua cidade" },
+      { title: "Bem-te-vi — Para onde vai o dinheiro da sua cidade" },
       { name: "description", content: DESCRICAO },
-      { property: "og:title", content: "Observa Brasil — Para onde vai o dinheiro da sua cidade" },
+      { property: "og:title", content: "Bem-te-vi — Para onde vai o dinheiro da sua cidade" },
       { property: "og:description", content: DESCRICAO },
     ],
   }),
@@ -110,10 +110,10 @@ function LandingHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 md:px-6">
-        <Link to="/" className="flex items-center gap-2.5" aria-label="Observa Brasil — início">
+        <Link to="/" className="flex items-center gap-2.5" aria-label="Bem-te-vi — início">
           <BrandMark className="h-8 w-8 shrink-0" />
           <span className="hidden whitespace-nowrap text-lg font-bold min-[360px]:inline">
-            Observa <span className="text-primary">Brasil</span>
+            Bem-te-<span className="text-primary">vi</span>
           </span>
         </Link>
         <nav aria-label="Principal" className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -193,9 +193,12 @@ function Hero({ n }: { n: Numeros }) {
         </div>
 
         <div className="min-w-0 rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-card)] md:p-8">
-          <p className="text-sm font-medium text-muted-foreground">
-            {n.ano ? `Contas de ${n.ano}` : "Contas do último ano"}
-          </p>
+          <div className="flex items-center gap-3">
+            <BrandMark className="h-11 w-11 shrink-0" />
+            <p className="text-sm font-semibold text-muted-foreground">
+              {n.ano ? `O Bem-te-vi viu nas contas de ${n.ano}:` : "O Bem-te-vi viu nas contas:"}
+            </p>
+          </div>
           <p className="mt-2 font-numeric text-5xl font-bold leading-none text-primary md:text-6xl">
             <Valor v={c ? formatNum(c.deficitUltimoAno) : null} largura="w-40" falhou={n.falhou} />
           </p>
@@ -214,7 +217,7 @@ function Hero({ n }: { n: Numeros }) {
             {c ? (
               <>
                 {Math.round(pctVermelho ?? 0)}% das {formatNum(c.comDados)} cidades com balanço
-                {n.ano ? `de ${n.ano} ` : ""}entregue ao Tesouro.{" "}
+                {n.ano ? ` de ${n.ano}` : ""} entregue ao Tesouro.{" "}
                 <span className="whitespace-nowrap">
                   {formatNum(c.deficitCronico)} fecharam no vermelho em 3 anos ou mais.
                 </span>
@@ -449,7 +452,7 @@ function ComoFunciona() {
           id="como-titulo"
           sobre="Como funciona"
           titulo="Dado público, do jeito que o governo publica"
-          texto="O Observa Brasil não produz números: ele junta, cruza e explica o que os órgãos oficiais já publicam."
+          texto="O Bem-te-vi não produz números: ele junta, cruza e explica o que os órgãos oficiais já publicam."
         />
         <ol className="mt-10 grid gap-6 md:grid-cols-3">
           {passos.map((p, i) => (
@@ -549,7 +552,7 @@ function LandingFooter() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between md:px-6">
         <div className="flex items-center gap-2">
           <BrandMark className="h-6 w-6 shrink-0" />
-          <span>Observa Brasil · dados públicos municipais</span>
+          <span>Bem-te-vi · dados públicos municipais</span>
         </div>
         <nav aria-label="Rodapé" className="flex flex-wrap gap-x-5 gap-y-2">
           <Link to="/painel" className="hover:text-foreground">

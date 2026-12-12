@@ -7,7 +7,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 export const Route = createFileRoute("/indicadores")({
   head: () => ({
     meta: [
-      { title: "Indicadores — Observa Brasil" },
+      { title: "Indicadores — Bem-te-vi" },
       {
         name: "description",
         content: "Indicadores socioeconômicos consolidados dos municípios brasileiros.",

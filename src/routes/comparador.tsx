@@ -58,7 +58,7 @@ import { municipioPathParam } from "@/lib/municipio-url";
 export const Route = createFileRoute("/comparador")({
   head: () => ({
     meta: [
-      { title: "Comparador — Observa Brasil" },
+      { title: "Comparador — Bem-te-vi" },
       {
         name: "description",
         content: "Compare indicadores fiscais e sociais entre municípios brasileiros.",

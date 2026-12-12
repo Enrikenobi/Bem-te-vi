@@ -226,7 +226,7 @@ function buildAlerts(municipio: Municipio, analytics: Omit<MunicipioAnalytics, "
       description:
         "A combinação de indicadores fiscais e sociais coloca o município em faixa crítica.",
       level: "Crítico",
-      source: "Score Municipal Observa Brasil",
+      source: "Score Municipal Bem-te-vi",
     });
   }
 

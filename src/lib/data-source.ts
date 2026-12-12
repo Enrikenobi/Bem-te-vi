@@ -48,7 +48,7 @@ export function getApiDataSource(
     hasEstimates,
     coverage: metadata.cobertura,
     kind: "api",
-    label: metadata.fontes?.length ? "Dados públicos oficiais" : "API Observa Brasil",
+    label: metadata.fontes?.length ? "Dados públicos oficiais" : "API Bem-te-vi",
     updatedAt: metadata.dataAtualizacao,
     requestedMode: "api",
     apiBaseUrl: getObservaApiBaseUrl(),

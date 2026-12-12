@@ -21,7 +21,7 @@ import type { ReportKind } from "@/lib/reports";
 export const Route = createFileRoute("/relatorios")({
   head: () => ({
     meta: [
-      { title: "Relatórios — Observa Brasil" },
+      { title: "Relatórios — Bem-te-vi" },
       {
         name: "description",
         content: "Biblioteca de relatórios analíticos sobre gestão pública municipal.",

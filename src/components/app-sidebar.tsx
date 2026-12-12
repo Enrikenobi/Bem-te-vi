@@ -89,12 +89,12 @@ export function AppSidebar() {
         <Link
           to="/"
           className="flex items-center gap-2.5 rounded-md px-2 focus-visible:outline-2"
-          aria-label="Observa Brasil — página inicial"
+          aria-label="Bem-te-vi — página inicial"
         >
           <BrandMark className="h-7 w-7 shrink-0" />
           <div className="flex flex-col leading-tight group-data-[collapsible=icon]:hidden">
             <span className="text-[1.0625rem] font-bold text-foreground">
-              Observa <span className="text-primary">Brasil</span>
+              Bem-te-<span className="text-primary">vi</span>
             </span>
             <span className="text-xs text-sidebar-foreground/80">Dados públicos municipais</span>
           </div>
@@ -154,13 +154,38 @@ export function AppSidebar() {
 }
 
 export function BrandMark({ className }: { className?: string }) {
-  // Três barras crescentes: leitura de dados sobre o território.
+  // Mascote: um bem-te-vi (cabeça preta com a faixa branca, peito amarelo) num selo creme,
+  // que fica legível nos dois temas.
   return (
-    <svg viewBox="0 0 28 28" className={className} aria-hidden>
-      <rect width="28" height="28" rx="6" fill="var(--sidebar-primary)" />
-      <rect x="7" y="15" width="3.5" height="6" rx="1" fill="#fff" opacity="0.65" />
-      <rect x="12.25" y="11" width="3.5" height="10" rx="1" fill="#fff" opacity="0.82" />
-      <rect x="17.5" y="7" width="3.5" height="14" rx="1" fill="#fff" />
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+      <rect width="64" height="64" rx="14" fill="#fbf3dc" />
+      <g transform="translate(2 3) scale(0.92)">
+        <path d="M15 39 L1 53 L19 49 Z" fill="#6b4a2b" />
+        <ellipse cx="29" cy="40" rx="19" ry="15" fill="#7a5532" />
+        <path
+          d="M22 44 C24 54 44 58 50 46 C54 38 50 30 44 30 C36 30 28 34 22 44 Z"
+          fill="#f4c430"
+        />
+        <path
+          d="M20 36 C24 30 30 30 34 33"
+          stroke="#5c3f22"
+          strokeWidth="2"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <circle cx="42" cy="22" r="13" fill="#1d1d1b" />
+        <path
+          d="M54 17.5 C47 14.5 37 15 30.5 23"
+          stroke="#fff"
+          strokeWidth="3.4"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <path d="M41 32 C45 35 51 34 53 30 C49 29.5 45 30 41 32 Z" fill="#fff" />
+        <circle cx="46.5" cy="23" r="2.2" fill="#fff" />
+        <circle cx="47" cy="23.2" r="1.2" fill="#1d1d1b" />
+        <path d="M53.5 21.5 L63 24.5 L53.5 27.5 Z" fill="#1d1d1b" />
+      </g>
     </svg>
   );
 }

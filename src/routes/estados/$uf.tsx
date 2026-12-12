@@ -25,7 +25,7 @@ import { formatNum, formatReais } from "@/lib/format";
 export const Route = createFileRoute("/estados/$uf")({
   head: ({ params }) => ({
     meta: [
-      { title: `Contas do governo de ${params.uf.toUpperCase()} — Observa Brasil` },
+      { title: `Contas do governo de ${params.uf.toUpperCase()} — Bem-te-vi` },
       {
         name: "description",
         content: `O governo de ${params.uf.toUpperCase()} gasta mais do que arrecada? De onde vem o dinheiro, nota do Tesouro e as cidades do estado no vermelho.`,

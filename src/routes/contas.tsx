@@ -24,7 +24,7 @@ import type { Municipio } from "@/lib/observa-data";
 export const Route = createFileRoute("/contas")({
   head: () => ({
     meta: [
-      { title: "Quem gasta mais do que arrecada — Observa Brasil" },
+      { title: "Quem gasta mais do que arrecada — Bem-te-vi" },
       {
         name: "description",
         content:
