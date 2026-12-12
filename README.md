@@ -88,7 +88,7 @@ Requisitos: [Bun](https://bun.sh) 1.4+ (o projeto usa `bun.lock`; não use `npm 
 
 ```bash
 git clone https://github.com/Enrikenobi/bem-te-vi.git
-cd observa-brasil-data
+cd bem-te-vi
 bun install
 cp .env.example .env    # já aponta para os dados reais em public/data/v2
 bun run dev             # o endereço local aparece no terminal
