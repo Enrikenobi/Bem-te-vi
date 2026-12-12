@@ -1,3 +1,6 @@
+import { Link } from "@tanstack/react-router";
+
+import { BrandMark } from "@/components/app-sidebar";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { BuscaGlobal } from "@/components/busca-global";
 import { ExercicioSelect } from "@/components/exercicio-select";
@@ -13,10 +16,18 @@ export function TopBar() {
           aria-label="Abrir ou fechar o menu"
         />
 
-        {/* Abaixo de 360 px (iPhone SE antigo) o nome sai para caber o seletor, o tema e a busca. */}
-        <span className="hidden whitespace-nowrap text-base font-bold min-[360px]:inline md:hidden">
-          Bem-te-<span className="text-primary">vi</span>
-        </span>
+        {/* No celular o menu lateral fica escondido, então o logo daqui é o caminho de volta à landing.
+            Abaixo de 360 px (iPhone SE antigo) só o pássaro fica, para caber o seletor, o tema e a busca. */}
+        <Link
+          to="/"
+          aria-label="Bem-te-vi — página inicial"
+          className="-ml-1 flex h-11 shrink-0 items-center gap-2 rounded-md px-1 focus-visible:outline-2 md:hidden"
+        >
+          <BrandMark className="h-7 w-7 shrink-0" />
+          <span className="hidden whitespace-nowrap text-base font-bold min-[360px]:inline">
+            Bem-te-<span className="text-primary">vi</span>
+          </span>
+        </Link>
 
         <BuscaGlobal />
 
