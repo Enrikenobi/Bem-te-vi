@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Building2, Home, LayoutDashboard, Menu, Scale, Vote } from "lucide-react";
+import { Building2, Home, Map as MapIcon, Menu, Scale, Vote } from "lucide-react";
 
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 type Aba = { titulo: string; to: string; icon: LucideIcon; ativo: (path: string) => boolean };
 
 const ABAS: Aba[] = [
-  { titulo: "Início", to: "/", icon: Home, ativo: (p) => p === "/" },
+  { titulo: "Início", to: "/painel", icon: Home, ativo: (p) => p === "/painel" },
   {
     titulo: "Cidades",
     to: "/municipios",
@@ -86,16 +86,16 @@ export function TabBar() {
   );
 }
 
-/** Variante da página inicial, que não tem menu lateral: a última aba leva ao painel. */
+/** Variante da página de apresentação, que não tem menu lateral: a última aba leva ao mapa. */
 export function TabBarLanding() {
   return (
     <Barra>
       <Abas />
-      <Link to="/painel" className={cn(itemClasse, "text-muted-foreground hover:text-foreground")}>
+      <Link to="/mapa" className={cn(itemClasse, "text-muted-foreground hover:text-foreground")}>
         <span className="flex h-7 w-12 items-center justify-center rounded-full">
-          <LayoutDashboard aria-hidden className="h-5 w-5" />
+          <MapIcon aria-hidden className="h-5 w-5" />
         </span>
-        <span>Painel</span>
+        <span>Mapa</span>
       </Link>
     </Barra>
   );
