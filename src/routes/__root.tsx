@@ -16,6 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { TopBar } from "@/components/top-bar";
+import { TabBar } from "@/components/tab-bar";
 import { DataSourceBanner } from "@/components/data-source-banner";
 import { themeInitScript } from "@/components/theme-toggle";
 
@@ -83,8 +84,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#f7f6f3" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#007a3d" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Bem-te-vi" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: "Bem-te-vi — Dados públicos municipais" },
       {
         name: "description",
@@ -116,6 +121,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -172,10 +179,11 @@ function RootComponent() {
           <DataSourceBanner />
           <main
             id="conteudo"
-            className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 md:px-6 md:py-8 lg:px-10"
+            className="pb-tabbar mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 md:px-6 md:py-8 lg:px-10"
           >
             <Outlet />
           </main>
+          <TabBar />
         </SidebarInset>
       </SidebarProvider>
     </QueryClientProvider>
