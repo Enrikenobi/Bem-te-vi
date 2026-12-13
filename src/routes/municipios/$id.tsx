@@ -167,7 +167,7 @@ function ContasSection({
   const emendasExibidas: EmendasExibidas | null =
     !emendasCgu.error && anoCgu ? { total: anoCgu.total, ano: anoCgu.ano } : null;
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="contas-titulo">
+    <section id="contas" className="flex scroll-mt-24 flex-col gap-4">
       <SectionHeading
         title="As contas da prefeitura"
         description={`Balanço de ${contas.exercicio}, relatório de gestão fiscal e nota do Tesouro.`}
@@ -369,6 +369,29 @@ function MunicipioProfilePage() {
 
       <DataFreshness source={source} onRetry={retry} />
 
+      {real && (
+        <nav aria-label="Nesta página" className="flex flex-wrap gap-2 text-sm">
+          {[
+            contas && ["#contas", "Contas"],
+            saude && ["#saude", "Saúde"],
+            ["#politica", "Prefeito e câmara"],
+            ["#dados", "Dados gerais"],
+            ["#orcamento", "Receitas e despesas"],
+            ["#contratos", "Contratos"],
+          ]
+            .filter((x): x is [string, string] => Boolean(x))
+            .map(([href, rotulo]) => (
+              <a
+                key={href}
+                href={href}
+                className="min-h-9 rounded-full border border-border px-3 py-1.5 text-muted-foreground hover:border-primary hover:text-foreground"
+              >
+                {rotulo}
+              </a>
+            ))}
+        </nav>
+      )}
+
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {analytics.score === null ? (
           // Dados reais: o score ainda depende de indicadores sem fonte oficial (IDEB, vacinação).
@@ -438,7 +461,7 @@ function MunicipioProfilePage() {
       )}
 
       {saude && (
-        <section className="flex flex-col gap-4" aria-labelledby="saude-titulo">
+        <section id="saude" className="flex scroll-mt-24 flex-col gap-4">
           <SectionHeading
             title="Saúde das crianças"
             description="Resultado que o gasto com saúde deveria melhorar, medido pelo Ministério da Saúde."
@@ -448,9 +471,13 @@ function MunicipioProfilePage() {
           </div>
         </section>
       )}
-      {municipio.codigoIbge && <PoliticaSection municipioId={municipio.codigoIbge} />}
+      {municipio.codigoIbge && (
+        <div id="politica" className="scroll-mt-24">
+          <PoliticaSection municipioId={municipio.codigoIbge} />
+        </div>
+      )}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+      <div id="dados" className="grid scroll-mt-24 gap-4 lg:grid-cols-[1fr_360px]">
         <Card className="p-5">
           <div className="grid gap-6 md:grid-cols-3">
             <div>
@@ -618,7 +645,7 @@ function MunicipioProfilePage() {
         </Table>
       </ChartCard>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div id="orcamento" className="grid scroll-mt-24 gap-4 lg:grid-cols-2">
         <ChartCard
           title="Composição das receitas"
           description={`Por tipo de receita, no balanço de ${ano}. Em "De onde vem cada R$ 100" o dinheiro aparece por quem paga: o SUS se divide entre União e estado, e a complementação da União ao Fundeb conta como Governo federal.`}
@@ -709,10 +736,10 @@ function MunicipioProfilePage() {
 
       {/* Cidade real (código IBGE): contratos do PNCP. Os dados fictícios só existem no modo mock. */}
       {municipio.codigoIbge ? (
-        <>
+        <div id="contratos" className="flex scroll-mt-24 flex-col gap-6">
           <ContratosVinculados dados={contratosPncp} sinais={sinais} fornecedores={fornecedores} />
           <FornecedoresOficiais dados={fornecedores} contratos={contratosPncp} />
-        </>
+        </div>
       ) : (
         <ChartCard
           title="Contratos vinculados"

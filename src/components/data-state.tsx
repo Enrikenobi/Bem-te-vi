@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { AlertCircle, Clock3, Database, FileQuestion, Loader2, RefreshCw } from "lucide-react";
@@ -168,7 +169,10 @@ function DataFreshness({
         Atualizado em {formattedDate}
       </span>
       {source.coverage && (
-        <span
+        <Link
+          to="/metodologia"
+          hash="cobertura"
+          title="Quantas cidades entram em cada número e o que ainda não tem fonte oficial"
           className={cn(
             "inline-flex items-center gap-1 rounded-md border px-2 py-1",
             source.coverage === "Completa"
@@ -176,8 +180,8 @@ function DataFreshness({
               : "border-warning/40 bg-warning/10 text-warning-ink",
           )}
         >
-          Cobertura {source.coverage}
-        </span>
+          Cobertura {source.coverage.toLowerCase()}: ver o que falta
+        </Link>
       )}
       {!compact && typeof sourcesCount === "number" && (
         <span className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1">

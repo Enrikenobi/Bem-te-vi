@@ -165,7 +165,7 @@ function QuemFinanciaPage() {
             <KpiCard
               label="Na cidade típica, vem de fora"
               value={mediana == null ? "—" : pct(mediana)}
-              hint="mediana: União, estado e Fundeb"
+              hint="mediana das cidades: metade depende mais que isso de União, estado e Fundeb. O mapa mostra outra conta, a média simples por estado."
               icon={Landmark}
             />
             <KpiCard

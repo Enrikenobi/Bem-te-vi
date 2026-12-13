@@ -81,10 +81,10 @@ export function luzPessoal(rgf: Rgf | null, limitePadrao = LIMITE_PESSOAL_MUNICI
   const nivel: Nivel = p > limite ? "Crítico" : p > limite * 0.9 ? "Atenção" : "Saudável";
   const frase =
     nivel === "Crítico"
-      ? `Gastou ${pct(p)} da receita com pessoal, acima do limite de ${pct(limite, 0)} da Lei de Responsabilidade Fiscal.`
+      ? `Gastou ${pct(p)} da receita corrente líquida com pessoal, acima do limite de ${pct(limite, 0)} da Lei de Responsabilidade Fiscal.`
       : nivel === "Atenção"
-        ? `Gastou ${pct(p)} da receita com pessoal, perto do limite de ${pct(limite, 0)}.`
-        : `Gastou ${pct(p)} da receita com pessoal; o limite legal é ${pct(limite, 0)}.`;
+        ? `Gastou ${pct(p)} da receita corrente líquida com pessoal, perto do limite de ${pct(limite, 0)}.`
+        : `Gastou ${pct(p)} da receita corrente líquida com pessoal; o limite legal é ${pct(limite, 0)}.`;
   return { id: "pessoal", titulo, valor: pct(p), nivel, frase };
 }
 

@@ -257,11 +257,18 @@ export function getMunicipioAnalytics(
   const fpm = receitas.find((receita) => receita.origem === "FPM")?.valor ?? 0;
   const receitaPropria =
     municipio.receitaPropria ?? Math.max(0, municipio.receita - transferencias);
-  const transferRatio = clamp(transferencias / Math.max(municipio.receita, 1), 0, 0.9);
-  const receitaPropriaRatio = clamp(receitaPropria / Math.max(municipio.receita, 1), 0.08, 0.92);
   // Município real (código IBGE): nada aqui pode sair de estimativa sintética. O que não tem
   // fonte oficial fica null e a tela mostra "sem dado". As estimativas valem só para o mock.
   const real = Boolean(municipio.codigoIbge);
+  // Cidade real: dependência com a definição única do site (União + estado + Fundeb sobre a
+  // receita total, do ETL) e arrecadação própria sem os limites de 8% e 92% da simulação.
+  const transferRatio =
+    real && municipio.dependencia != null
+      ? clamp(municipio.dependencia / 100, 0, 1)
+      : clamp(transferencias / Math.max(municipio.receita, 1), 0, 0.9);
+  const receitaPropriaRatio = real
+    ? clamp(receitaPropria / Math.max(municipio.receita, 1), 0, 1)
+    : clamp(receitaPropria / Math.max(municipio.receita, 1), 0.08, 0.92);
   const gestaoFiscal = clamp(100 - Math.abs(1 - fiscalPressure) * 85 - transferRatio * 20);
   let pib: number | null;
   let pibPerCapita: number | null;
