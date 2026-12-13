@@ -595,3 +595,9 @@ class SuspeitoTest(unittest.TestCase):
         self.assertTrue(e_suspeito(4e9, "Concessão", 3.4e9))  # maior que a receita
         self.assertFalse(e_suspeito(1e6, "Merenda", 50e6))
         self.assertFalse(e_suspeito(1e9, "Obra", None))
+
+    def test_podar_guarda_show_acima_do_teto(self):
+        from observa_etl.contratos import TOP_CONTRATOS_MES, podar
+        obras = [{"valor": 7e6, "objeto": "Pavimentação"} for _ in range(TOP_CONTRATOS_MES)]
+        show = {"valor": 6e6, "objeto": "Show artístico do cantor X"}
+        self.assertIn(show, podar(obras + [show]))

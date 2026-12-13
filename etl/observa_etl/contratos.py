@@ -158,7 +158,11 @@ def e_suspeito(valor_contrato: float, objeto: str | None, receita_anual: float |
 
 def podar(maiores: list[dict]) -> list[dict]:
     ordenados = sorted(maiores, key=lambda x: -x["valor"])
-    return ordenados[:TOP_CONTRATOS_MES] + [c for c in ordenados[TOP_CONTRATOS_MES:] if c["valor"] >= CANDIDATO_SUSPEITO]
+    # Fica também todo show de artista acima do teto: ele sai das somas mesmo fora dos maiores do mês.
+    return ordenados[:TOP_CONTRATOS_MES] + [
+        c for c in ordenados[TOP_CONTRATOS_MES:]
+        if c["valor"] >= CANDIDATO_SUSPEITO or (c["valor"] > VALOR_MAX_SHOW and e_show_artista(c.get("objeto")))
+    ]
 
 
 def build_mes(ano: int, mes: int, *, ate: date | None = None, buscar=_get, linhas: list | None = None) -> dict:
