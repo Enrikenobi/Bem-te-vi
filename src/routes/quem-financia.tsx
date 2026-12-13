@@ -58,10 +58,16 @@ const LISTAS: Record<
     filtro: (m) => m.dependencia != null,
     ordem: (a, b) => (b.dependencia ?? 0) - (a.dependencia ?? 0),
     colunas: [
-      { titulo: "Vem de fora", alinhar: "direita", valor: (m) => pct(m.dependencia ?? 0) },
+      {
+        titulo: "Vem de fora",
+        alinhar: "direita",
+        num: (m) => m.dependencia ?? null,
+        valor: (m) => pct(m.dependencia ?? 0),
+      },
       {
         titulo: "Receita própria",
         alinhar: "direita",
+        num: (m) => m.receitaPropria ?? null,
         valor: (m) => formatReais((m.receitaPropria ?? 0) * 1e6),
       },
     ],
@@ -72,10 +78,16 @@ const LISTAS: Record<
     filtro: (m) => m.dependencia != null,
     ordem: (a, b) => (a.dependencia ?? 0) - (b.dependencia ?? 0),
     colunas: [
-      { titulo: "Vem de fora", alinhar: "direita", valor: (m) => pct(m.dependencia ?? 0) },
+      {
+        titulo: "Vem de fora",
+        alinhar: "direita",
+        num: (m) => m.dependencia ?? null,
+        valor: (m) => pct(m.dependencia ?? 0),
+      },
       {
         titulo: "Receita própria",
         alinhar: "direita",
+        num: (m) => m.receitaPropria ?? null,
         valor: (m) => formatReais((m.receitaPropria ?? 0) * 1e6),
       },
     ],
@@ -87,8 +99,18 @@ const LISTAS: Record<
     filtro: (m) => (m.emendas ?? 0) > 0,
     ordem: (a, b) => emendasPorHab(b) - emendasPorHab(a),
     colunas: [
-      { titulo: "Por habitante", alinhar: "direita", valor: (m) => formatReais(emendasPorHab(m)) },
-      { titulo: "Total", alinhar: "direita", valor: (m) => formatReais((m.emendas ?? 0) * 1e6) },
+      {
+        titulo: "Por habitante",
+        alinhar: "direita",
+        num: (m) => emendasPorHab(m),
+        valor: (m) => formatReais(emendasPorHab(m)),
+      },
+      {
+        titulo: "Total",
+        alinhar: "direita",
+        num: (m) => m.emendas ?? null,
+        valor: (m) => formatReais((m.emendas ?? 0) * 1e6),
+      },
     ],
   },
 };

@@ -131,17 +131,38 @@ function ContratosPage() {
 
   const colunas: Record<Exclude<Lista, "fornecedores">, ColunaMunicipio[]> = {
     concentracao: [
-      { titulo: "Maior fornecedor", alinhar: "direita", valor: (m) => pct(m.contratosTop1 ?? 0) },
-      { titulo: "Contratos no ano", alinhar: "direita", valor: (m) => mi(m.contratosValor ?? 0) },
+      {
+        titulo: "Maior fornecedor",
+        alinhar: "direita",
+        num: (m) => m.contratosTop1 ?? null,
+        valor: (m) => pct(m.contratosTop1 ?? 0),
+      },
+      {
+        titulo: "Contratos no ano",
+        alinhar: "direita",
+        num: (m) => m.contratosValor ?? null,
+        valor: (m) => mi(m.contratosValor ?? 0),
+      },
     ],
     total: [
-      { titulo: "Contratos no ano", alinhar: "direita", valor: (m) => mi(m.contratosValor ?? 0) },
+      {
+        titulo: "Contratos no ano",
+        alinhar: "direita",
+        num: (m) => m.contratosValor ?? null,
+        valor: (m) => mi(m.contratosValor ?? 0),
+      },
       {
         titulo: "Por habitante",
         alinhar: "direita",
+        num: (m) => (m.contratosValor ?? 0) / Math.max(1, m.populacao),
         valor: (m) => formatReais(((m.contratosValor ?? 0) * 1e6) / Math.max(1, m.populacao)),
       },
-      { titulo: "Maior fornecedor", alinhar: "direita", valor: (m) => pct(m.contratosTop1 ?? 0) },
+      {
+        titulo: "Maior fornecedor",
+        alinhar: "direita",
+        num: (m) => m.contratosTop1 ?? null,
+        valor: (m) => pct(m.contratosTop1 ?? 0),
+      },
     ],
   };
   const linhas = {

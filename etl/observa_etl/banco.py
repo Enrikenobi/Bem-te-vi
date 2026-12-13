@@ -12,7 +12,7 @@ import json
 import logging
 from pathlib import Path
 
-from .contratos import FRACAO_SUSPEITA
+from .contratos import FRACAO_SUSPEITA, VALOR_MAX_SHOW
 
 log = logging.getLogger("observa_etl")
 
@@ -106,15 +106,19 @@ def carregar(url: str, arquivos: list[Path], municipios: list[tuple] | None) -> 
                 conn.commit()
                 log.info("Banco: %s com %d contratos", arquivo.name, n)
             # Mesma regra de contratos.e_suspeito: maior que a receita do ano, ou mais de 20% dela
-            # sem ser concessão/PPP. Quase sempre é erro de digitação no PNCP.
+            # sem ser concessão/PPP, ou show de artista acima de R$ 5 mi. Quase sempre é erro de
+            # digitação no PNCP.
             regra = (
-                "(m.receita is not null and (c.valor > m.receita or (c.valor > %(fracao)s * m.receita "
-                "and o.texto !~* 'concess|parceria p[uú]blico|\\mppp\\M')))"
+                "((m.receita is not null and (c.valor > m.receita or (c.valor > %(fracao)s * m.receita "
+                "and o.texto !~* 'concess|parceria p[uú]blico|\\mppp\\M'))) "
+                "or (c.valor > %(show)s and o.texto ~* '\\mshows?\\M' "
+                "and o.texto ~* '\\m(art[ií]stic|cantora?|banda|artista|dupla)' "
+                "and o.texto !~* '(pirot|aqu[aá]tic|estrutura|decora|organiza[cç])'))"
             )
             cur.execute(
                 f"update contratos_pncp c set suspeito = {regra} from municipios m, objetos o "
                 f"where m.ibge = c.ibge and o.id = c.objeto_id and c.suspeito is distinct from {regra}",
-                {"fracao": FRACAO_SUSPEITA},
+                {"fracao": FRACAO_SUSPEITA, "show": VALOR_MAX_SHOW},
             )
             log.info("Banco: %d contratos com marca de suspeito atualizada", cur.rowcount)
             cur.execute("select count(*), pg_size_pretty(pg_database_size(current_database())) from contratos_pncp")

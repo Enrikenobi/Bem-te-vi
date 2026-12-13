@@ -20,7 +20,9 @@ import {
   Users,
   Vote,
   Github,
+  ChevronDown,
 } from "lucide-react";
+import { useState } from "react";
 
 import { REPO_URL } from "@/lib/site";
 
@@ -35,17 +37,19 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarFooter,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
+// Dez itens à vista; as análises de apoio ficam em "Mais análises", fechado por padrão
+// (abre sozinho quando a página atual está lá).
 const groups = [
   {
     label: "Panorama",
     items: [
       { title: "Visão Geral", url: "/painel", icon: LayoutDashboard },
       { title: "Municípios", url: "/municipios", icon: Building2 },
-      { title: "Ranking Nacional", url: "/ranking", icon: Trophy },
       { title: "Mapa Interativo", url: "/mapa", icon: Map },
-      { title: "Comparador", url: "/comparador", icon: GitCompare },
+      { title: "Estados", url: "/estados", icon: Landmark },
     ],
   },
   {
@@ -54,34 +58,38 @@ const groups = [
       { title: "Quem gasta mais", url: "/contas", icon: Scale },
       { title: "Quem financia", url: "/quem-financia", icon: HandCoins },
       { title: "Quem manda emendas", url: "/emendas", icon: Vote },
+      { title: "Contratos", url: "/contratos", icon: FileSignature },
       { title: "Gasto com shows", url: "/shows", icon: Music },
-      { title: "Estados", url: "/estados", icon: Landmark },
       { title: "Câmaras e eleitos", url: "/camaras", icon: Users },
     ],
   },
   {
-    label: "Análise Fiscal",
+    label: "Mais análises",
+    recolhido: true,
     items: [
+      { title: "Ranking Nacional", url: "/ranking", icon: Trophy },
+      { title: "Comparador", url: "/comparador", icon: GitCompare },
       { title: "Receitas", url: "/receitas", icon: TrendingUp },
       { title: "Despesas", url: "/despesas", icon: TrendingDown },
-      { title: "Contratos", url: "/contratos", icon: FileSignature },
       { title: "FPM", url: "/fpm", icon: Coins },
-    ],
-  },
-  {
-    label: "Transparência",
-    items: [
       { title: "Indicadores", url: "/indicadores", icon: Activity },
       { title: "Alertas", url: "/alertas", icon: AlertTriangle },
       { title: "Relatórios", url: "/relatorios", icon: FileText },
-      { title: "Metodologia", url: "/metodologia", icon: BookOpen },
     ],
+  },
+  {
+    label: "Sobre os dados",
+    items: [{ title: "Metodologia e fontes", url: "/metodologia", icon: BookOpen }],
   },
 ];
 
 export function AppSidebar() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (url: string) => (url === "/" ? path === "/" : path.startsWith(url));
+  const [maisAberto, setMaisAberto] = useState(false);
+  // Recolhida em ícones, a barra não mostra o título do grupo: mostra todos os ícones.
+  const { state, isMobile } = useSidebar();
+  const soIcones = state === "collapsed" && !isMobile;
 
   return (
     <Sidebar collapsible="icon">
@@ -102,32 +110,53 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        {groups.map((g) => (
-          <SidebarGroup key={g.label}>
-            <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/55">
-              {g.label}
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {g.items.map((item) => (
-                  <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive(item.url)}
-                      tooltip={item.title}
-                      className="h-9 rounded-lg text-[0.9375rem] font-medium text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground"
-                    >
-                      <Link to={item.url} aria-current={isActive(item.url) ? "page" : undefined}>
-                        <item.icon className="h-4 w-4" />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        {groups.map((g) => {
+          const aberto =
+            !g.recolhido || soIcones || maisAberto || g.items.some((item) => isActive(item.url));
+          return (
+            <SidebarGroup key={g.label}>
+              {g.recolhido ? (
+                <SidebarGroupLabel asChild>
+                  <button
+                    type="button"
+                    aria-expanded={aberto}
+                    onClick={() => setMaisAberto((v) => !v)}
+                    className="flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/55 hover:text-sidebar-foreground"
+                  >
+                    {g.label}
+                    <ChevronDown
+                      aria-hidden
+                      className={`h-3.5 w-3.5 transition-transform ${aberto ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                </SidebarGroupLabel>
+              ) : (
+                <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/55">
+                  {g.label}
+                </SidebarGroupLabel>
+              )}
+              <SidebarGroupContent hidden={!aberto}>
+                <SidebarMenu>
+                  {g.items.map((item) => (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive(item.url)}
+                        tooltip={item.title}
+                        className="h-9 rounded-lg text-[0.9375rem] font-medium text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground"
+                      >
+                        <Link to={item.url} aria-current={isActive(item.url) ? "page" : undefined}>
+                          <item.icon className="h-4 w-4" />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          );
+        })}
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">
