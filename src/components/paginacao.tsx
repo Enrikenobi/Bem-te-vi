@@ -46,9 +46,28 @@ export function Paginacao({
         >
           Anterior
         </Button>
-        <span className="tabular-nums">
-          Página {atual} de {total}
-        </span>
+        {total > 3 ? (
+          <label className="flex items-center gap-1.5 tabular-nums">
+            Página
+            <select
+              aria-label="Ir para a página"
+              className="h-11 rounded-md border border-input bg-background px-1.5 text-sm text-foreground sm:h-8"
+              value={atual}
+              onChange={(e) => onChange(Number(e.target.value))}
+            >
+              {Array.from({ length: total }, (_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+            de {total}
+          </label>
+        ) : (
+          <span className="tabular-nums">
+            Página {atual} de {total}
+          </span>
+        )}
         <Button
           variant="outline"
           size="sm"

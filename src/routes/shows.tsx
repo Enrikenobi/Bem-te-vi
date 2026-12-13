@@ -91,8 +91,18 @@ function ShowsPage() {
   );
 
   const colunasBase: ColunaMunicipio[] = [
-    { titulo: "Shows no ano", alinhar: "direita", valor: (m) => mi(m.shows ?? 0) },
-    { titulo: "Contratos", alinhar: "direita", valor: (m) => formatNum(m.showsQtd ?? 0) },
+    {
+      titulo: "Shows no ano",
+      alinhar: "direita",
+      num: (m) => m.shows ?? null,
+      valor: (m) => mi(m.shows ?? 0),
+    },
+    {
+      titulo: "Contratos",
+      alinhar: "direita",
+      num: (m) => m.showsQtd ?? null,
+      valor: (m) => formatNum(m.showsQtd ?? 0),
+    },
   ];
   const listas: Record<
     Lista,
@@ -110,6 +120,7 @@ function ShowsPage() {
         {
           titulo: "Shows / saúde",
           alinhar: "direita",
+          num: (m) => peso.get(m.id) ?? null,
           valor: (m) => pct(peso.get(m.id) ?? 0),
         },
         { titulo: "Gastou menos com", valor: (m) => abaixo.get(m.id)?.join(", ") ?? "—" },
@@ -124,6 +135,7 @@ function ShowsPage() {
         {
           titulo: "Por habitante",
           alinhar: "direita",
+          num: (m) => showsPorHabitante(m),
           valor: (m) => formatReais(showsPorHabitante(m)),
         },
       ],
@@ -137,6 +149,7 @@ function ShowsPage() {
         {
           titulo: "Por habitante",
           alinhar: "direita",
+          num: (m) => showsPorHabitante(m),
           valor: (m) => formatReais(showsPorHabitante(m)),
         },
         ...colunasBase,

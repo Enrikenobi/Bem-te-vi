@@ -232,8 +232,14 @@ function MapaPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="max-h-[480px] space-y-1 overflow-y-auto pr-1 text-sm">
-                {ranking.map((row, index) => {
+                {ranking.map((row) => {
                   const active = selectedRow?.key === row.key;
+                  // Empate no valor exibido: mesma posição e o aviso "empate".
+                  const posicao =
+                    ranking.findIndex((r) => format(r.value) === format(row.value)) + 1;
+                  const empate = ranking.some(
+                    (r) => r.key !== row.key && format(r.value) === format(row.value),
+                  );
                   return (
                     <button
                       key={row.key}
@@ -241,12 +247,17 @@ function MapaPage() {
                       aria-pressed={active}
                       onClick={() => setSelected(active ? null : row.ufs[0])}
                       className={
-                        "grid w-full grid-cols-[1.75rem_1fr_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted " +
+                        "grid w-full grid-cols-[2.25rem_1fr_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted " +
                         (active ? "bg-accent" : "")
                       }
                     >
-                      <span className="font-numeric text-xs text-muted-foreground">
-                        #{index + 1}
+                      <span
+                        className="font-numeric text-xs text-muted-foreground"
+                        title={empate ? `Empatado em ${posicao}º` : undefined}
+                      >
+                        #{posicao}
+                        {empate && <span className="sr-only"> (empate)</span>}
+                        {empate && <span aria-hidden>=</span>}
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{row.label}</span>

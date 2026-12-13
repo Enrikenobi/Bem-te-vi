@@ -3,6 +3,26 @@ import brazil from "@svg-maps/brazil";
 
 import { cn } from "@/lib/utils";
 
+/** Centro aproximado de um caminho SVG: média dos pontos com coordenadas absolutas. */
+function centroDoCaminho(d: string): [number, number] | null {
+  const nums = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  if (nums.length < 2) return null;
+  // Os caminhos do pacote começam com "m x y" e seguem com deslocamentos relativos.
+  let x = nums[0];
+  let y = nums[1];
+  let sx = x;
+  let sy = y;
+  let n = 1;
+  for (let i = 2; i + 1 < nums.length; i += 2) {
+    x += nums[i];
+    y += nums[i + 1];
+    sx += x;
+    sy += y;
+    n += 1;
+  }
+  return [sx / n, sy / n];
+}
+
 // Mapa coroplético dos estados (contornos: @svg-maps/brazil, CC BY 4.0).
 // Cor = degrau da escala sequencial do tema; sem dado = cinza com hachura.
 
@@ -153,6 +173,30 @@ export function BrazilMap({
             />
           );
         })}
+        {/* O DF é minúsculo no mapa: um círculo por cima dá um alvo de toque de tamanho normal. */}
+        {(() => {
+          const df = brazil.locations.find((l) => l.id.toUpperCase() === "DF");
+          const centro = df ? centroDoCaminho(df.path) : null;
+          if (!df || !centro) return null;
+          const datum = data.DF;
+          const isSelected = selected === "DF";
+          return (
+            <circle
+              cx={centro[0]}
+              cy={centro[1]}
+              r={11}
+              fill={datum ? colorFor(datum.value) : "url(#sem-dados)"}
+              stroke={isSelected ? "var(--foreground)" : "var(--card)"}
+              strokeWidth={isSelected ? 2 : 1.2}
+              opacity={selected && !isSelected ? 0.45 : 1}
+              tabIndex={-1}
+              aria-hidden
+              className="cursor-pointer"
+              onMouseMove={(e) => placeTooltip("DF", e)}
+              onClick={() => onSelect?.(isSelected ? null : "DF")}
+            />
+          );
+        })()}
       </svg>
 
       {hover && hovered && (

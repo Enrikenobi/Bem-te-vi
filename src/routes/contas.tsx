@@ -67,14 +67,21 @@ const LISTAS: Record<
     filtro: (m) => m.receita > 0 && m.despesa > m.receita,
     ordem: (a, b) => (b.despesa - b.receita) / b.receita - (a.despesa - a.receita) / a.receita,
     colunas: [
-      { titulo: "Gastou a mais", alinhar: "direita", valor: (m) => mi(m.despesa - m.receita) },
+      {
+        titulo: "Gastou a mais",
+        alinhar: "direita",
+        num: (m) => m.despesa - m.receita,
+        valor: (m) => mi(m.despesa - m.receita),
+      },
       {
         titulo: "% da receita",
         alinhar: "direita",
+        num: (m) => (m.despesa - m.receita) / m.receita,
         valor: (m) => pct(((m.despesa - m.receita) / m.receita) * 100),
       },
       {
         titulo: "Anos no vermelho",
+        num: (m) => m.deficitAnos ?? null,
         valor: (m) => (
           <span className="inline-flex items-center gap-2">
             <span className="tabular-nums">
@@ -96,11 +103,13 @@ const LISTAS: Record<
       {
         titulo: "Arrecadação própria cobre",
         alinhar: "direita",
+        num: (m) => m.coberturaEstrutura ?? null,
         valor: (m) => pct((m.coberturaEstrutura ?? 0) * 100),
       },
       {
         titulo: "Vem de fora",
         alinhar: "direita",
+        num: (m) => m.dependencia ?? null,
         valor: (m) => (m.dependencia == null ? "—" : pct(m.dependencia)),
       },
     ],
@@ -112,10 +121,16 @@ const LISTAS: Record<
     filtro: (m) => (m.caixaLivre ?? 0) < 0,
     ordem: (a, b) => (a.caixaLivre ?? 0) / a.populacao - (b.caixaLivre ?? 0) / b.populacao,
     colunas: [
-      { titulo: "Falta em caixa", alinhar: "direita", valor: (m) => mi(-(m.caixaLivre ?? 0)) },
+      {
+        titulo: "Falta em caixa",
+        alinhar: "direita",
+        num: (m) => -(m.caixaLivre ?? 0),
+        valor: (m) => mi(-(m.caixaLivre ?? 0)),
+      },
       {
         titulo: "Por habitante",
         alinhar: "direita",
+        num: (m) => -(m.caixaLivre ?? 0) / Math.max(1, m.populacao),
         valor: (m) => formatReais((-(m.caixaLivre ?? 0) * 1e6) / Math.max(1, m.populacao)),
       },
     ],
@@ -126,7 +141,12 @@ const LISTAS: Record<
     filtro: (m) => (m.pessoalPct ?? 0) > LIMITE_PESSOAL_MUNICIPIO,
     ordem: (a, b) => (b.pessoalPct ?? 0) - (a.pessoalPct ?? 0),
     colunas: [
-      { titulo: "Gasto com pessoal", alinhar: "direita", valor: (m) => pct(m.pessoalPct ?? 0) },
+      {
+        titulo: "Gasto com pessoal",
+        alinhar: "direita",
+        num: (m) => m.pessoalPct ?? null,
+        valor: (m) => pct(m.pessoalPct ?? 0),
+      },
       { titulo: "Nota CAPAG", valor: (m) => m.capag ?? "—" },
     ],
   },
