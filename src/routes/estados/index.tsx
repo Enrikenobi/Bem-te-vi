@@ -31,8 +31,28 @@ export const Route = createFileRoute("/estados/")({
   component: EstadosPage,
 });
 
-const pct = (v: number | null | undefined) =>
-  v == null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+// Arredonda antes de formatar: -0,04% vira "0%", não "-0%".
+const pct = (v: number | null | undefined) => {
+  if (v == null) return "—";
+  const r = Math.round(v * 10) / 10;
+  return `${(r === 0 ? 0 : r).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+};
+
+const LIMITE_PESSOAL_ESTADO = 49;
+
+/** Gasto com pessoal do Executivo, em vermelho e com aviso quando passa do limite da LRF. */
+function Pessoal({ rgf }: { rgf?: { pessoalPct?: number; pessoalLimitePct?: number } | null }) {
+  const v = rgf?.pessoalPct;
+  const limite = rgf?.pessoalLimitePct ?? LIMITE_PESSOAL_ESTADO;
+  if (v == null) return <>—</>;
+  if (v <= limite) return <>{pct(v)}</>;
+  return (
+    <span className="font-semibold text-destructive" title={`Acima do limite de ${limite}%`}>
+      {pct(v)}
+      <span className="block text-[0.7rem] font-normal">acima do limite</span>
+    </span>
+  );
+}
 
 function EstadosPage() {
   const { estados, error, isLoading, disponivel, retry } = useEstadosData();
@@ -124,7 +144,9 @@ function EstadosPage() {
                   </div>
                   <div className="col-span-2">
                     <dt className="text-[0.7rem] leading-tight text-muted-foreground">Pessoal</dt>
-                    <dd className="tabular-nums">{pct(e.rgf?.pessoalPct)}</dd>
+                    <dd className="tabular-nums">
+                      <Pessoal rgf={e.rgf} />
+                    </dd>
                   </div>
                   <div className="col-span-3">
                     <dt className="text-[0.7rem] leading-tight text-muted-foreground">
@@ -206,7 +228,7 @@ function EstadosPage() {
                     </TableCell>
                     <TableCell className="text-center tabular-nums">{pct(dependencia)}</TableCell>
                     <TableCell className="text-center tabular-nums">
-                      {pct(e.rgf?.pessoalPct)}
+                      <Pessoal rgf={e.rgf} />
                     </TableCell>
                     <TableCell className="text-center">
                       <span className="inline-flex items-center justify-center gap-2">
@@ -231,7 +253,9 @@ function EstadosPage() {
           <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
             "União e Fundeb" soma transferências federais e do Fundeb sobre a receita total do
             governo estadual. Pessoal é a despesa do Poder Executivo sobre a receita corrente
-            líquida (limite de 49%).
+            líquida (limite de 49% da Lei de Responsabilidade Fiscal; acima dele aparece em
+            vermelho). O Distrito Federal não tem municípios, por isso fica sem a última coluna e
+            fora do ranking de cidades do mapa.
           </p>
         </Card>
       )}

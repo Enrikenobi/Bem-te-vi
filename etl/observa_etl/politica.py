@@ -681,7 +681,11 @@ def build_resumo(arquivos: dict[str, dict], grupos: dict, linhas_pares: list[dic
     return {
         "versao": 1,
         "atualizadoEm": hoje,
-        "eleicao": max(eleicoes) if eleicoes else None,
+        # Sem os arquivos do TSE nesta execução, o governo vem do arquivo anterior: o ano da eleição
+        # sai dele, para a página não mostrar "eleição de null".
+        "eleicao": max(eleicoes) if eleicoes else max(
+            (g["eleicao"] for g in governos if g.get("eleicao")), default=None
+        ),
         "brasil": {
             "municipiosComEleitos": len(governos),
             "vereadores": vereadores,

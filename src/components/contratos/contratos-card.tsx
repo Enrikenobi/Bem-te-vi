@@ -9,7 +9,7 @@ import {
   fraseSemLicitacao,
   sinaisDoContrato,
 } from "@/lib/contratos-pncp";
-import { formatReais } from "@/lib/format";
+import { contagem, formatReais } from "@/lib/format";
 
 /** Para quem a prefeitura paga: maiores fornecedores e maiores contratos publicados no PNCP. */
 export function ContratosCard({
@@ -30,10 +30,14 @@ export function ContratosCard({
   return (
     <Card className="flex min-w-0 flex-col gap-4 p-5 lg:col-span-2">
       <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold">Para quem a prefeitura pagou em {dados.ano}</h3>
+        <h3 className="text-base font-semibold">
+          Com quem a prefeitura fechou contratos ({dados.ano})
+        </h3>
         <p className="text-sm text-muted-foreground">
-          {dados.quantidade.toLocaleString("pt-BR")} contratos publicados no PNCP, somando{" "}
-          {formatReais(dados.valor)}.
+          {contagem(dados.quantidade, "contrato publicado", "contratos publicados")} no PNCP em{" "}
+          {dados.ano}, somando {formatReais(dados.valor)} em valor contratado. Valor contratado não
+          é o que já foi pago, e contrato de vários anos entra com o valor total. Entra pelo ano em
+          que foi publicado; a data ao lado de cada contrato é a da assinatura.
         </p>
       </div>
       {(frase || semLicitacao) && (
@@ -76,7 +80,7 @@ export function ContratosCard({
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-numeric font-bold">{formatReais(c.valor)}</span>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {c.data.split("-").reverse().join("/")}
+                      assinado em {c.data.split("-").reverse().join("/")}
                     </span>
                   </div>
                   {c.suspeito && (

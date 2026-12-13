@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   ArrowLeft,
   Building2,
@@ -59,13 +60,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  useEmendasMunicipio,
   useFornecedoresMunicipio,
   useMunicipioProfileData,
   useSinaisMunicipio,
 } from "@/hooks/use-observa-data";
 import type { FornecedoresMunicipio, SinaisMunicipio } from "@/lib/api/contracts-sinais";
 import { municipioIdFromParam, municipioPathParam } from "@/lib/municipio-url";
-import { fraseEstrutura, resumoCidade, semaforo, ultimoAnoFontes } from "@/lib/contas";
+import {
+  fraseEstrutura,
+  resumoCidade,
+  semaforo,
+  ultimoAnoFontes,
+  type EmendasExibidas,
+} from "@/lib/contas";
+import { formatMilhoes, formatReais } from "@/lib/format";
 import { getScoreLabel } from "@/lib/analytics";
 import { formatBRL, formatDateBR, formatNum, municipios } from "@/lib/observa-data";
 
@@ -86,6 +95,15 @@ export const Route = createFileRoute("/municipios/$id")({
   },
   component: MunicipioProfilePage,
 });
+
+/** "R$ 777,52", "14,3 por mil nascidos", "93,2 de 100": unidade no lugar certo e vírgula decimal. */
+function formatIndicador(valor: number, unidade: string) {
+  const n = valor.toLocaleString("pt-BR", { maximumFractionDigits: unidade === "R$" ? 0 : 1 });
+  if (unidade === "R$") return `R$ ${n}`;
+  if (unidade === "%") return `${n}%`;
+  if (unidade === "score") return `${n} de 100`;
+  return `${n} ${unidade}`;
+}
 
 function MetricRow({ label, value }: { label: string; value: string | number }) {
   return (
@@ -139,6 +157,15 @@ function ContasSection({
 }) {
   const ultimo = ultimoAnoFontes(fontes);
   const estrutura = fraseEstrutura(contas.estrutura.cobertura);
+  // O card de emendas mostra o Portal da Transparência (CGU) quando o arquivo existe; o texto de
+  // compartilhar usa o mesmo número para não mandar um valor diferente do que está na tela.
+  const emendasCgu = useEmendasMunicipio(municipioId);
+  // Mesmo ano que o card destaca: o último ano fechado com dado.
+  const anosCgu = emendasCgu.data?.anos.slice(0, 6) ?? [];
+  const anoCgu =
+    anosCgu.find((a) => a.ano < new Date().getFullYear()) ?? (anosCgu.length ? anosCgu[0] : null);
+  const emendasExibidas: EmendasExibidas | null =
+    !emendasCgu.error && anoCgu ? { total: anoCgu.total, ano: anoCgu.ano } : null;
   return (
     <section className="flex flex-col gap-4" aria-labelledby="contas-titulo">
       <SectionHeading
@@ -177,9 +204,9 @@ function ContasSection({
       <Compartilhar
         titulo={nome}
         subtitulo={`Contas públicas de ${contas.exercicio}`}
-        frases={resumoCidade(nome, contas, fontes)}
+        frases={resumoCidade(nome, contas, fontes, emendasExibidas)}
         caminho={caminho}
-        arquivo={`observa-${caminho.split("/").pop()}`}
+        arquivo={`bemtevi-${caminho.split("/").pop()}`}
       />
     </section>
   );
@@ -208,6 +235,11 @@ function MunicipioProfilePage() {
   const { fornecedores } = useFornecedoresMunicipio(
     contratosPncp ? (municipio?.codigoIbge ?? null) : null,
   );
+
+  // Título da aba com o nome da cidade (o cabeçalho do servidor só conhece o código IBGE).
+  useEffect(() => {
+    if (municipio) document.title = `${municipio.nome}/${municipio.uf} — Bem-te-vi`;
+  }, [municipio]);
 
   if (isLoading) {
     return (
@@ -253,45 +285,72 @@ function MunicipioProfilePage() {
   }
 
   const scoreLabel = analytics.score === null ? null : getScoreLabel(analytics.score);
-  const receitaPropriaPct = Math.round(analytics.autossuficiencia * 100);
+  const real = Boolean(municipio.codigoIbge);
+  // Cidade real: receita própria sobre a receita total, sem os limites de 8% e 92% da simulação.
+  const receitaPropriaPct = Math.round(
+    real && municipio.receita > 0
+      ? ((municipio.receitaPropria ?? 0) / municipio.receita) * 100
+      : analytics.autossuficiencia * 100,
+  );
+  const fontesAno = ultimoAnoFontes(fontes);
+  // Transferências com a mesma definição da dependência (União + estado + Fundeb), para os
+  // números do topo e de "De onde vem cada R$ 100" fecharem entre si.
+  const transferenciasMi =
+    real && fontesAno
+      ? (Math.max(0, fontesAno[1].uniao) +
+          Math.max(0, fontesAno[1].estado) +
+          Math.max(0, fontesAno[1].fundeb)) /
+        1e6
+      : analytics.transferencias;
+  // Valores em R$ milhões -> "R$ 42 mi", "R$ 30 mil", "R$ 11 bi".
+  const mi = (v: number | null | undefined) => (v == null ? "Sem dado" : formatReais(v * 1e6));
+  // Valor zero no balanço de algo que toda prefeitura tem (FPM, administração) é falta de
+  // lançamento, não zero de verdade: aparece como "sem dado".
+  const fpmMi = analytics.fpm > 0 ? analytics.fpm : null;
   // Com as contas da fase 2, a dependência vem das fontes da receita (União, estado e Fundeb).
   const dependenciaPct = Math.round(contas?.dependencia ?? analytics.dependenciaFiscal * 100);
 
+  const ano = municipio.exercicio;
   const financialRows = [
-    { label: "Receita total", value: formatBRL(municipio.receita) },
-    { label: "Receita per capita", value: formatBRL(municipio.receitaPerCapita) },
-    { label: "Despesa total", value: formatBRL(municipio.despesa) },
-    { label: "Despesa per capita", value: formatBRL(analytics.despesaPerCapita) },
+    { label: `Receita total (${ano})`, value: mi(municipio.receita) },
+    { label: "Receita por habitante", value: formatBRL(municipio.receitaPerCapita) },
+    { label: `Despesa total (${ano})`, value: mi(municipio.despesa) },
+    { label: "Despesa por habitante", value: formatBRL(analytics.despesaPerCapita) },
     {
-      label: municipio.codigoIbge ? "Receita própria (R$ mi)" : "Receita própria estimada",
-      value: formatBRL(analytics.receitaPropria),
+      label: real ? "Arrecadação própria" : "Receita própria estimada",
+      value: mi(analytics.receitaPropria),
     },
     {
-      label: municipio.codigoIbge ? "Transferências (R$ mi)" : "Transferências estimadas",
-      value: formatBRL(analytics.transferencias),
+      label: real ? "Da União, do estado e do Fundeb" : "Transferências estimadas",
+      value: mi(transferenciasMi),
     },
-    {
-      label: municipio.codigoIbge ? "FPM (R$ mi)" : "FPM estimado",
-      value: formatBRL(analytics.fpm),
-    },
+    { label: real ? "FPM" : "FPM estimado", value: mi(fpmMi) },
   ];
 
   const socialRows = indicadores
-    .filter((indicador) => ["Educação", "Saúde", "Economia"].includes(indicador.categoria))
+    // PIB por habitante já aparece em "Dados gerais".
+    .filter((indicador) => ["Educação", "Saúde"].includes(indicador.categoria))
     .slice(0, 4)
     .map((indicador) => ({
-      label: indicador.nome,
-      value: `${indicador.valor.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${indicador.unidade}`,
+      label: indicador.nome.replace("per capita", "por habitante"),
+      value: formatIndicador(indicador.valor, indicador.unidade),
     }));
 
-  const receitaChartData = receitas.map((receita) => ({
-    nome: receita.origem,
-    valor: receita.valor,
-  }));
-  const despesaChartData = despesas.map((despesa) => ({
-    nome: despesa.funcao,
-    valor: despesa.valor,
-  }));
+  // Funções e origens com zero no balanço ficam fora das barras e são citadas como sem registro.
+  const receitaChartData = receitas
+    .filter((r) => r.valor > 0)
+    .map((receita) => ({
+      nome:
+        receita.origem === "Fundeb" && real
+          ? "Fundeb (com complementação da União)"
+          : receita.origem,
+      valor: receita.valor,
+    }));
+  const receitasSemRegistro = receitas.filter((r) => r.valor <= 0).map((r) => r.origem);
+  const despesaChartData = despesas
+    .filter((d) => d.valor > 0)
+    .map((despesa) => ({ nome: despesa.funcao, valor: despesa.valor }));
+  const despesasSemRegistro = despesas.filter((d) => d.valor <= 0).map((d) => d.funcao);
 
   return (
     <div className="flex flex-col gap-6">
@@ -332,15 +391,19 @@ function MunicipioProfilePage() {
           value={`${dependenciaPct}%`}
           hint={
             contas?.dependencia != null
-              ? "vem da União, do estado e do Fundeb"
+              ? `vem da União, do estado e do Fundeb; ${receitaPropriaPct}% é arrecadação própria e o resto, empréstimos e outras receitas`
               : analytics.dependenciaFiscalLabel
           }
           icon={Landmark}
         />
         <KpiCard
-          label="Autossuficiência"
+          label={real ? "Arrecadação própria" : "Autossuficiência"}
           value={`${receitaPropriaPct}%`}
-          hint={analytics.autossuficienciaLabel}
+          hint={
+            real
+              ? "da receita sai de IPTU, ISS, taxas e outras receitas da própria prefeitura"
+              : analytics.autossuficienciaLabel
+          }
           icon={CircleDollarSign}
         />
         <KpiCard
@@ -400,11 +463,15 @@ function MunicipioProfilePage() {
               <MetricRow label="População" value={formatNum(municipio.populacao)} />
               <MetricRow label="Porte" value={municipio.porte} />
               <MetricRow
-                label={municipio.pibAno ? `PIB (IBGE ${municipio.pibAno}, R$ mi)` : "PIB estimado"}
-                value={analytics.pib === null ? "Sem dado" : formatBRL(analytics.pib)}
+                label={municipio.pibAno ? `PIB (IBGE ${municipio.pibAno})` : "PIB estimado"}
+                value={analytics.pib === null ? "Sem dado" : mi(analytics.pib)}
               />
               <MetricRow
-                label="PIB per capita"
+                label={
+                  municipio.pibAno && municipio.populacaoPibAno
+                    ? `PIB por habitante (${municipio.pibAno}, população de ${municipio.pibAno})`
+                    : "PIB per capita"
+                }
                 value={
                   analytics.pibPerCapita === null ? "Sem dado" : formatBRL(analytics.pibPerCapita)
                 }
@@ -430,21 +497,32 @@ function MunicipioProfilePage() {
                 <MetricRow key={row.label} label={row.label} value={row.value} />
               ))}
               <MetricRow
-                label={municipio.codigoIbge ? "Pontualidade SICONFI" : "Transparência"}
+                label={municipio.codigoIbge ? "Pontualidade no SICONFI" : "Transparência"}
                 value={
-                  municipio.transparencia === null ? "Sem dado" : `${municipio.transparencia}/100`
+                  municipio.transparencia === null
+                    ? "Sem dado"
+                    : formatIndicador(municipio.transparencia, "score")
                 }
               />
-              <MetricRow
-                label="Eficiência"
-                value={municipio.eficiencia === null ? "Sem dado" : `${municipio.eficiencia}/100`}
-              />
+              {!real && (
+                <MetricRow
+                  label="Eficiência"
+                  value={
+                    municipio.eficiencia === null
+                      ? "Sem dado"
+                      : formatIndicador(municipio.eficiencia, "score")
+                  }
+                />
+              )}
             </div>
           </div>
         </Card>
 
         {analytics.score === null ? (
-          <ChartCard title="Score municipal" description="Ainda não calculado com dados oficiais">
+          <ChartCard
+            title="Nota geral do município (em construção)"
+            description="Ainda sem nota: faltam dados oficiais de educação e saúde para todas as cidades"
+          >
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
                 O score junta educação, saúde, gestão fiscal, infraestrutura e transparência.
@@ -543,30 +621,45 @@ function MunicipioProfilePage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard
           title="Composição das receitas"
-          description="Origens da receita municipal no exercício de 2025"
+          description={`Por tipo de receita, no balanço de ${ano}. Em "De onde vem cada R$ 100" o dinheiro aparece por quem paga: o SUS se divide entre União e estado, e a complementação da União ao Fundeb conta como Governo federal.`}
         >
           <BarList
             ariaLabel="Receitas por origem"
             items={receitaChartData.map((d) => ({ label: d.nome, value: d.valor }))}
-            format={formatBRL}
+            format={formatMilhoes}
           />
+          {receitasSemRegistro.length > 0 && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Sem registro no balanço: {receitasSemRegistro.join(", ")}.
+            </p>
+          )}
         </ChartCard>
 
         <ChartCard
           title="Composição das despesas"
-          description="Funções de despesa municipal no exercício de 2025"
+          description={`Despesa empenhada por área, no balanço de ${ano}.`}
         >
           <BarList
             ariaLabel="Despesas por função"
             items={despesaChartData.map((d) => ({ label: d.nome, value: d.valor }))}
-            format={formatBRL}
+            format={formatMilhoes}
           />
+          {despesasSemRegistro.length > 0 && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Sem registro no balanço: {despesasSemRegistro.join(", ")}. A prefeitura não lançou
+              despesa nessas áreas ou lançou em outra; não quer dizer que gastou zero.
+            </p>
+          )}
         </ChartCard>
       </div>
 
       <ChartCard
-        title="Histórico fiscal municipal"
-        description="Série sintética por exercício para preparar o contrato da API"
+        title="Receita, despesa e FPM ano a ano"
+        description={
+          real
+            ? "Balanços anuais (DCA) entregues ao Tesouro, em R$ milhões."
+            : "Série fictícia de demonstração."
+        }
       >
         <div className="h-64 w-full sm:h-80">
           <ResponsiveContainer>
@@ -579,7 +672,7 @@ function MunicipioProfilePage() {
               <YAxis {...chartAxis} width={52} tickFormatter={formatAxisNumber} />
               <Tooltip
                 formatter={(value, name) =>
-                  name === "score" ? Number(value).toFixed(0) : formatBRL(Number(value))
+                  name === "score" ? Number(value).toFixed(0) : formatMilhoes(Number(value))
                 }
                 {...chartTooltip}
               />

@@ -59,6 +59,24 @@ function CamarasPage() {
   }, [data, faixa, ordem]);
 
   const b = data?.brasil;
+  // Os 14 maiores partidos e o resto somado em "Outros": a lista fecha com o total de prefeituras.
+  const partidos = useMemo(() => {
+    const lista = data?.prefeitosPorPartido ?? [];
+    const comPrefeito = lista.reduce((s, p) => s + p.prefeitos, 0);
+    const topo = lista.slice(0, 14).map((p) => ({ label: p.sigla, value: p.prefeitos }));
+    const resto = lista.slice(14);
+    const itens = resto.length
+      ? [
+          ...topo,
+          {
+            label: `Outros (${resto.length} partidos)`,
+            value: resto.reduce((s, p) => s + p.prefeitos, 0),
+          },
+        ]
+      : topo;
+    const total = data?.brasil.municipiosComEleitos ?? comPrefeito;
+    return { itens, comPrefeito, semPrefeito: Math.max(0, total - comPrefeito) };
+  }, [data]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -93,11 +111,11 @@ function CamarasPage() {
             <KpiCard
               label="Câmaras que custam mais que a receita própria"
               value={formatNum(b.camarasCustamMaisQueReceitaPropria)}
-              hint="Custo do Legislativo maior que tudo o que a cidade arrecada com impostos e taxas próprios."
+              hint="Custo do Legislativo maior que tudo o que a cidade arrecada com impostos e taxas próprios. É possível: a câmara é paga com o repasse obrigatório da prefeitura (duodécimo), que sai do orçamento inteiro, inclusive do dinheiro que vem da União e do estado."
               icon={Scale}
             />
             <KpiCard
-              label={`Vereadores eleitos em ${data.eleicao ?? "—"}`}
+              label={data.eleicao ? `Vereadores eleitos em ${data.eleicao}` : "Vereadores eleitos"}
               value={formatNum(b.vereadores)}
               hint={`${pct1(b.vereadorasPct)} são mulheres; ${pct1(b.vereadoresReeleitosPct)} se reelegeram.`}
               icon={Users}
@@ -169,8 +187,15 @@ function CamarasPage() {
                 </Table>
               </div>
               <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-                Medianas do último balanço (DCA) de cada cidade. "Metade entre" é o intervalo entre
-                o 1º e o 3º quartil. Custo da câmara é a despesa empenhada na função Legislativa.
+                Medianas do último balanço (DCA) entregue por cidade: a maioria é de{" "}
+                {b.custoCamarasExercicio ?? "o ano mais recente"}, e quem ainda não entregou esse
+                ano entra com o anterior. Por isso esta tabela cobre mais cidades que o custo total
+                do topo, que soma só câmaras com balanço de{" "}
+                {b.custoCamarasExercicio ?? "um mesmo ano"}. "Metade entre" é o intervalo entre o 1º
+                e o 3º quartil. Custo da câmara é a despesa empenhada na função Legislativa. Acima
+                de 100% da receita própria quer dizer que a câmara custa mais do que a cidade
+                arrecada sozinha; ela é paga com o orçamento inteiro, que inclui o que vem da União
+                e do estado.
               </p>
             </Card>
           </section>
@@ -263,17 +288,25 @@ function CamarasPage() {
           {data.prefeitosPorPartido.length > 0 && (
             <section className="flex flex-col gap-4">
               <SectionHeading
-                title={`Prefeituras por partido (eleição de ${data.eleicao})`}
+                title={
+                  data.eleicao
+                    ? `Prefeituras por partido (eleição de ${data.eleicao})`
+                    : "Prefeituras por partido"
+                }
                 description="Contando eleições suplementares posteriores."
               />
-              <Card className="p-5">
+              <Card className="flex flex-col gap-3 p-5">
                 <BarList
-                  items={data.prefeitosPorPartido.slice(0, 15).map((p) => ({
-                    label: p.sigla,
-                    value: p.prefeitos,
-                  }))}
-                  format={(v) => `${formatNum(v)} prefeituras`}
+                  items={partidos.itens}
+                  format={(v) => `${formatNum(v)} ${v === 1 ? "prefeitura" : "prefeituras"}`}
                 />
+                <p className="text-xs text-muted-foreground">
+                  {formatNum(partidos.comPrefeito)} prefeituras com prefeito eleito na base do TSE
+                  {partidos.semPrefeito > 0
+                    ? `; ${formatNum(partidos.semPrefeito)} sem prefeito eleito registrado nela`
+                    : ""}
+                  .
+                </p>
               </Card>
             </section>
           )}

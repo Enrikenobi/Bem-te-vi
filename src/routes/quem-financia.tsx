@@ -181,7 +181,7 @@ function QuemFinanciaPage() {
             <KpiCard
               label={`Emendas pagas${anoEmendas ? ` em ${anoEmendas}` : ""}`}
               value={formatReais(c.emendas * 1e6)}
-              hint="a prefeituras, por deputados e senadores"
+              hint="todas as emendas (individuais, de bancada e Pix), pelo Tesouro Transparente. O ranking de /emendas usa o Portal da Transparência, que conta pela data do pagamento e separa por autor."
               icon={Gift}
             />
           </div>

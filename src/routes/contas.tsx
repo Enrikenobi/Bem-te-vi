@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { z } from "zod";
 import { AlertOctagon, Building, Scale, Users, Wallet } from "lucide-react";
 
 import { TabelaMunicipios, type ColunaMunicipio } from "@/components/contas/tabela-municipios";
@@ -31,6 +32,15 @@ export const Route = createFileRoute("/contas")({
           "Municípios que gastaram mais do que arrecadaram, que não pagam a própria estrutura, com caixa no vermelho ou salários acima do limite da LRF. Dados do Tesouro Nacional.",
       },
     ],
+  }),
+  // Filtro e lista vão para o endereço: dá para mandar o link de "AM, salários acima do limite".
+  validateSearch: z.object({
+    uf: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional()
+      .catch(undefined),
+    lista: z.enum(["deficit", "estrutura", "caixa", "pessoal"]).optional().catch(undefined),
   }),
   component: ContasPage,
 });
@@ -125,8 +135,14 @@ const LISTAS: Record<
 function ContasPage() {
   const { data: municipios, error, isLoading, retry, source } = useMunicipiosData();
   const anoAnterior = Boolean(source.fiscalYears && source.fiscalYear !== source.fiscalYears[0]);
-  const [lista, setLista] = useState<Lista>("deficit");
-  const [uf, setUf] = useState("todas");
+  const busca = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const lista: Lista = busca.lista ?? "deficit";
+  const uf = busca.uf ?? "todas";
+  const setLista = (l: Lista) =>
+    navigate({ search: (s) => ({ ...s, lista: l === "deficit" ? undefined : l }), replace: true });
+  const setUf = (u: string) =>
+    navigate({ search: (s) => ({ ...s, uf: u === "todas" ? undefined : u }), replace: true });
 
   const comContas = useMemo(() => municipios.filter(temContas), [municipios]);
   const ufs = useMemo(() => Array.from(new Set(comContas.map((m) => m.uf))).sort(), [comContas]);
@@ -135,6 +151,10 @@ function ContasPage() {
     [comContas, uf],
   );
   const c = useMemo(() => contagensContas(doRecorte), [doRecorte]);
+  const anteriores = useMemo(
+    () => doRecorte.filter((m) => source.fiscalYear && m.exercicio !== source.fiscalYear).length,
+    [doRecorte, source.fiscalYear],
+  );
   const atual = LISTAS[lista];
   const linhas = useMemo(
     () => doRecorte.filter(atual.filtro).sort(atual.ordem),
@@ -170,7 +190,10 @@ function ContasPage() {
           <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
             <p className="text-sm text-muted-foreground">
               {formatNum(c.comDados)} municípios com balanço entregue
-              {uf === "todas" ? " no Brasil" : ` em ${uf}`}.
+              {uf === "todas" ? " no Brasil" : ` em ${uf}`}, contados pelo último balanço de cada um
+              {source.fiscalYear && anteriores > 0
+                ? `: ${formatNum(c.comDados - anteriores)} de ${source.fiscalYear} e ${formatNum(anteriores)} de anos anteriores, que ainda não entregaram o de ${source.fiscalYear}.`
+                : "."}
             </p>
             <Select value={uf} onValueChange={setUf}>
               <SelectTrigger className="h-9 w-full md:w-44" aria-label="Filtrar por estado">
@@ -198,7 +221,7 @@ function ContasPage() {
             <KpiCard
               label="Gastaram mais do que arrecadaram"
               value={formatNum(c.deficitUltimoAno)}
-              hint={`${parte(c.deficitUltimoAno)} · ${formatNum(c.deficitCronico)} em 3 anos ou mais`}
+              hint={`${parte(c.deficitUltimoAno)} no último balanço. À parte: ${formatNum(c.deficitCronico)} ficaram no vermelho em 3 anos ou mais da série, mesmo que não no último.`}
               icon={Scale}
             />
             <KpiCard
