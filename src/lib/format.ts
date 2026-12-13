@@ -16,6 +16,11 @@ export function formatMilhoes(milhoes: number) {
   return `R$ ${fmt(milhoes, 0)} mi`;
 }
 
+/** "1 contrato", "2 contratos": número formatado com a palavra no singular ou no plural. */
+export function contagem(n: number, singular: string, plural: string) {
+  return `${n.toLocaleString("pt-BR")} ${n === 1 ? singular : plural}`;
+}
+
 export function formatNum(n: number) {
   return n.toLocaleString("pt-BR");
 }

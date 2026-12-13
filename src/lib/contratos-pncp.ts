@@ -120,6 +120,7 @@ export function fraseConcentracao(top1: number | null, top5: number | null, forn
   if (top1 == null) return null;
   const pct = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
   const base = `O maior fornecedor ficou com ${pct(top1)} do valor`;
+  if (fornecedores === 1) return "Um único fornecedor ficou com todo o valor contratado.";
   const cinco = top5 != null && fornecedores > 5 ? ` e os cinco maiores com ${pct(top5)}` : "";
   const alerta =
     top1 >= 50

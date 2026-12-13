@@ -9,6 +9,7 @@ import {
   faixasDependencia,
   fraseDeFora,
   fraseEstrutura,
+  inteirosQueSomam,
   luzCaixa,
   luzCapag,
   luzPessoal,
@@ -89,6 +90,33 @@ describe("quem financia", () => {
     expect(frases).toHaveLength(3);
     expect(frases[0]).toMatch(/^Acauã: em 2025 gastou/);
     expect(frases[2]).toContain("R$ 2,3 mi em emendas");
+    // Texto de compartilhar usa o mesmo número do card (Portal da Transparência).
+    const cgu = resumoCidade("Acauã", contas, { "2025": fontes }, { total: 4.1e6, ano: 2025 });
+    expect(cgu[2]).toContain("R$ 4,1 mi em emendas parlamentares pagas em 2025");
+  });
+});
+
+describe("cada R$ 100", () => {
+  it("partes inteiras somam exatamente 100", () => {
+    // Manaus 2025: arredondar cada parte sozinha dava 38 + 23 + 23 + 12 + 5 = 101.
+    const v = [4146.18, 2479.89, 2558.27, 1272.95, 503.12, 0];
+    const r = inteirosQueSomam(v);
+    expect(r.reduce((a, b) => a + b, 0)).toBe(100);
+    const partes = cadaCem({
+      propria: 4146.18,
+      uniao: 2479.89,
+      estado: 2558.27,
+      fundeb: 1272.95,
+      emprestimos: 503.12,
+      outras: 0,
+      total: 10960.41,
+    });
+    expect(partes.reduce((a, p) => a + p.reais, 0)).toBe(100);
+    expect(inteirosQueSomam([0, 0])).toEqual([0, 0]);
+  });
+
+  it("cobertura acima de 1 diz quantas vezes o custo, sem inverter", () => {
+    expect(fraseEstrutura(4.42)).toContain("é 4,4 vezes esse custo");
   });
 });
 

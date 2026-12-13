@@ -25,7 +25,9 @@ export function ContratosVinculados({
       title="Contratos vinculados"
       description={
         dados
-          ? `Os ${contratos.length} maiores contratos publicados pela prefeitura no PNCP em ${dados.ano}, do maior para o menor.`
+          ? contratos.length === 1
+            ? `O único contrato publicado pela prefeitura no PNCP em ${dados.ano}. Valor contratado, não pago.`
+            : `Os ${contratos.length} maiores contratos publicados pela prefeitura no PNCP em ${dados.ano}, do maior para o menor. Valor contratado, não pago; a data é a da assinatura, que pode ser do ano anterior.`
           : "Contratos publicados pela prefeitura no PNCP."
       }
       source="Fonte: PNCP. Cidades com até 20 mil habitantes têm até 2027 para publicar tudo lá. Fornecedor pessoa física aparece com o CPF mascarado."
@@ -64,7 +66,9 @@ export function ContratosVinculados({
                       {c.categoria}
                     </Badge>
                   )}
-                  <span className="tabular-nums">{c.data.split("-").reverse().join("/")}</span>
+                  <span className="tabular-nums">
+                    assinado em {c.data.split("-").reverse().join("/")}
+                  </span>
                   <LinksPncp pncp={c.pncp} sinal={sinal} />
                 </div>
                 <EtiquetasSinais

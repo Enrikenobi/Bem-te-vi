@@ -232,7 +232,7 @@ function EmendasPage() {
               icon={HandCoins}
             />
             <KpiCard
-              label="De deputados e senadores"
+              label="Emendas individuais de deputados e senadores"
               value={formatReais(t.parlamentar ?? 0)}
               hint={`${formatNum(data.ranking[ano]?.parlamentar?.length ?? 0)} mandaram`}
               icon={Users}

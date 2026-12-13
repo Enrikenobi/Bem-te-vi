@@ -23,10 +23,18 @@ const styles: Record<Level, { className: string; icon: typeof Info }> = {
   },
 };
 
+const significado: Record<Level, string> = {
+  Crítico: "Crítico: passou do limite legal ou do critério de alerta",
+  Atenção: "Atenção: perto do limite ou com sinal a observar",
+  Info: "Informativo: sem dado suficiente para classificar",
+  Saudável: "Saudável: dentro dos limites",
+};
+
 export function SeverityBadge({ level, className }: { level: Level; className?: string }) {
   const { className: tone, icon: Icon } = styles[level];
   return (
     <span
+      title={significado[level]}
       className={cn(
         "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium",
         tone,

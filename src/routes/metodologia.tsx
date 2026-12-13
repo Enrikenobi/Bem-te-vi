@@ -134,10 +134,102 @@ const sinaisContratos = [
   {
     titulo: "Valor fora do padrão",
     regra:
-      "Contrato acima de 20% da receita anual da prefeitura (fora concessões e PPPs) fica listado e fora das somas.",
+      "Contrato acima de 20% da receita anual da prefeitura (concessões e PPPs só acima da receita inteira), ou show de artista acima de R$ 5 milhões, fica listado e fora das somas.",
     normal:
       "Quase sempre é erro de digitação no PNCP, como R$ 1,5 bilhão no lugar de R$ 1,5 milhão.",
   },
+];
+
+// Fontes que o site usa de fato, com o que vem de cada uma e quando é atualizada.
+const fontesUsadas = [
+  {
+    nome: "IBGE",
+    oque: "População (estimativa anual), PIB municipal e região",
+    quando: "Mensal (dia 10), segue a publicação do IBGE",
+  },
+  {
+    nome: "SICONFI / Tesouro Nacional",
+    oque: "Balanço anual (DCA): receitas, despesas por função e câmara; Relatório de Gestão Fiscal (pessoal e caixa)",
+    quando: "Mensal (dia 10)",
+  },
+  {
+    nome: "Tesouro Nacional (CAPAG)",
+    oque: "Nota de capacidade de pagamento de municípios e estados",
+    quando: "Mensal (dia 10)",
+  },
+  {
+    nome: "Tesouro Transparente",
+    oque: "FPM e total de emendas pagas a cada cidade (individuais, de bancada e Pix)",
+    quando: "Mensal (dia 10)",
+  },
+  {
+    nome: "Portal da Transparência (CGU)",
+    oque: "Emendas por autor (deputado, senador, bancada, comissão), pelo ano do pagamento",
+    quando: "Mensal (dia 13)",
+  },
+  {
+    nome: "CGU: CEIS e CNEP",
+    oque: "Empresas punidas (sanção em vigor na data do contrato)",
+    quando: "Mensal (dia 14)",
+  },
+  {
+    nome: "PNCP",
+    oque: "Contratos e contratações das prefeituras, inclusive shows e dispensas",
+    quando: "Mensal (dias 10 e 13), detalhe toda segunda",
+  },
+  {
+    nome: "Receita Federal (CNPJ)",
+    oque: "Data de abertura, capital social e sócios dos maiores fornecedores",
+    quando: "Mensal (dia 14)",
+  },
+  {
+    nome: "TSE",
+    oque: "Prefeitos e vereadores eleitos, votos e bens declarados",
+    quando: "Mensal (dia 12)",
+  },
+  {
+    nome: "Ministério da Saúde (SIM e SINASC)",
+    oque: "Óbitos de menores de 1 ano e nascidos vivos (mortalidade infantil)",
+    quando: "Mensal (dia 10)",
+  },
+  {
+    nome: "TCE-PB",
+    oque: "Folha de pagamento dos municípios da Paraíba (sinal de sócio na folha)",
+    quando: "Mensal (dia 14)",
+  },
+];
+
+// Quantas cidades entram em cada número, e por quê.
+const coberturas = [
+  {
+    numero: "5.570",
+    texto: "municípios do IBGE. O DF não é município e entra só nas páginas de estados.",
+  },
+  {
+    numero: "5.569",
+    texto:
+      "com balanço anual entregue. Cada cidade entra pelo último balanço: em dez/2026, 5.508 de 2025 e 61 de anos anteriores. É a base de /contas, /estados, /quem-financia e da home.",
+  },
+  {
+    numero: "5.412",
+    texto:
+      "câmaras no custo total do Legislativo de 2025: soma só quem tem balanço desse ano, para não misturar anos num total em reais.",
+  },
+  {
+    numero: "Menos",
+    texto:
+      "nas listas que dependem de outro relatório: caixa e salários só com o RGF do fim do ano, nota do Tesouro só onde ela foi calculada, contratos só de quem publicou no PNCP.",
+  },
+];
+
+const limitacoes = [
+  "Contrato não é pagamento: o PNCP traz o valor contratado. Contrato de vários anos (concessão, aluguel, coleta de lixo) entra com o valor total no ano em que foi publicado.",
+  "Os contratos entram pelo ano de publicação no PNCP; a data mostrada é a da assinatura, que pode ser do ano anterior.",
+  "Valor fora do padrão: contrato acima de 20% da receita do ano da prefeitura (concessões e PPPs só acima da receita inteira) ou show de artista acima de R$ 5 milhões fica listado, marcado e fora das somas.",
+  'Zero no balanço de algo que toda prefeitura tem (FPM, administração) é falta de lançamento: aparece como "sem registro" ou "sem dado", nunca como zero.',
+  "Emendas têm duas fontes: o Tesouro Transparente (total por cidade, usado nas listas e no mapa) e o Portal da Transparência (por autor, usado no ranking e no card da cidade). Contam datas diferentes, por isso os totais diferem um pouco.",
+  "Médias e medianas: o mapa mostra a média simples das cidades de cada estado (e a média dos estados), sem peso por população. /quem-financia mostra a mediana das cidades. As duas respondem perguntas diferentes e não precisam bater.",
+  "Câmara acima de 100% da receita própria é possível: ela é paga com o repasse da prefeitura, que sai do orçamento inteiro, inclusive do dinheiro da União e do estado.",
 ];
 
 function FormulaCard({
@@ -174,7 +266,7 @@ function MetodologiaPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Metodologia"
-        description="Fórmulas, pesos, fontes, regras de alerta e limitações usadas pelo motor analítico."
+        description="De onde vem cada número do site, como é calculado, quantas cidades entram e os limites de cada base."
       />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
@@ -185,10 +277,9 @@ function MetodologiaPage() {
               <h2 className="font-display text-xl font-semibold">Visão Geral</h2>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              O Bem-te-vi organiza dados públicos municipais em uma camada canônica, calcula
-              indicadores derivados e gera alertas auditáveis. Nesta fase, os dados ainda são
-              demonstrativos, mas o desenho técnico já separa fonte, cálculo, classificação e
-              explicação para preparar a sincronização com APIs reais.
+              {dadosReais
+                ? 'O Bem-te-vi junta bases públicas oficiais (Tesouro, IBGE, PNCP, CGU, TSE, Ministério da Saúde) sobre todos os municípios, calcula alguns indicadores simples a partir delas e mostra de onde vem cada número. Nada é estimado: o que não tem fonte oficial aparece como "sem dado". O código e os dados são abertos.'
+                : "Modo de demonstração: os números desta instalação são fictícios, gerados para testar as telas."}
             </p>
           </Card>
 
@@ -249,31 +340,43 @@ function MetodologiaPage() {
 
           <div className="grid gap-4 md:grid-cols-2">
             <FormulaCard
-              title="Dependência Fiscal"
-              formula="(FPM + Fundeb + SUS + Convênios + Emendas) / Receita Total"
-              description="Mede quanto o município depende de transferências para sustentar sua operação."
+              title="Dependência (vem de fora)"
+              formula="(Transferências da União + do estado + Fundeb) / Receita total"
+              description="A mesma conta em todas as páginas. Transferências da União incluem FPM, SUS, educação (inclusive a complementação ao Fundeb), royalties e convênios. Dependência mais arrecadação própria não fecha 100%: o resto são empréstimos e outras receitas."
             />
             <FormulaCard
-              title="Autossuficiência"
-              formula="Receita Própria / Receita Total"
-              description="Mede a capacidade relativa de arrecadação própria do município."
+              title="Arrecadação própria"
+              formula="(Impostos, taxas, contribuições, patrimonial, serviços e outras receitas correntes) / Receita total"
+              description="Quanto da receita a prefeitura arrecada sozinha: IPTU, ISS, ITBI, taxas e afins."
             />
             <FormulaCard
-              title="Pressão Fiscal"
-              formula="Despesa Total / Receita Total"
-              description="Indica se a despesa está próxima, igual ou acima da receita disponível."
+              title="Resultado do ano"
+              formula="Receita realizada − Despesa empenhada (balanço anual)"
+              description="Negativo quer dizer que gastou mais do que arrecadou naquele ano."
             />
             <FormulaCard
-              title="Risco de Concentração"
-              formula="Valor do Contrato / Despesa Municipal"
-              description="Classifica contratos em risco baixo, médio ou alto conforme peso relativo no orçamento."
+              title="Salários"
+              formula="Despesa com pessoal / Receita corrente líquida ajustada (RGF)"
+              description="Conta da Lei de Responsabilidade Fiscal. Não é a mesma coisa que salários sobre a receita total."
+            />
+            <FormulaCard
+              title="Concentração de fornecedores"
+              formula="Valor do maior fornecedor / Valor contratado pela prefeitura no ano"
+              description="Também a soma dos cinco maiores. Contratos fora do padrão ficam fora das duas somas."
+            />
+            <FormulaCard
+              title="Paga a própria estrutura"
+              formula="Arrecadação própria / (Câmara + Administração)"
+              description="Abaixo de 1, a arrecadação própria não cobre nem a câmara e a administração. Sem dado quando a administração vem zerada no balanço."
             />
           </div>
 
           <Card className="p-6">
             <div className="flex items-center gap-2">
               <Scale className="h-5 w-5 text-primary" />
-              <h2 className="font-display text-xl font-semibold">Score Municipal</h2>
+              <h2 className="font-display text-xl font-semibold">
+                Nota geral do município{dadosReais ? " (em construção)" : ""}
+              </h2>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               O score combina dimensões fiscais, sociais e de transparência em uma escala de 0 a
@@ -342,62 +445,115 @@ function MetodologiaPage() {
             </p>
           </Card>
 
-          <Card className="p-6">
+          <Card id="cobertura" className="scroll-mt-24 p-6">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-primary" />
-              <h2 className="font-display text-xl font-semibold">Regras de Alerta</h2>
+              <Database className="h-5 w-5 text-primary" />
+              <h2 className="font-display text-xl font-semibold">Quantas cidades entram</h2>
             </div>
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
-              {alertRules.map((rule) => (
-                <div key={rule.title} className="rounded-md border border-border p-4">
-                  <div className="font-display text-sm font-semibold">{rule.title}</div>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {rule.description}
-                  </p>
-                  <Badge variant="secondary" className="mt-3 text-[10px]">
-                    {rule.source}
-                  </Badge>
+            <dl className="mt-4 grid gap-3 md:grid-cols-2">
+              {coberturas.map((c) => (
+                <div key={c.numero} className="rounded-md border border-border p-4">
+                  <dt className="font-numeric text-lg font-bold">{c.numero}</dt>
+                  <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{c.texto}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </Card>
+
+          <Card id="limitacoes" className="scroll-mt-24 p-6">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-primary" />
+              <h2 className="font-display text-xl font-semibold">Limites que convém saber</h2>
+            </div>
+            <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+              {limitacoes.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </Card>
+
+          {!dadosReais && (
+            <Card className="p-6">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-primary" />
+                <h2 className="font-display text-xl font-semibold">
+                  Regras de alerta (demonstração)
+                </h2>
+              </div>
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                {alertRules.map((rule) => (
+                  <div key={rule.title} className="rounded-md border border-border p-4">
+                    <div className="font-display text-sm font-semibold">{rule.title}</div>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {rule.description}
+                    </p>
+                    <Badge variant="secondary" className="mt-3 text-[10px]">
+                      {rule.source}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </div>
 
         <aside className="flex flex-col gap-4">
-          <Card className="p-4">
-            <div className="flex items-center gap-2">
-              <FileCheck className="h-4 w-4 text-primary" />
-              <div className="font-display text-sm font-semibold">Classificação Fiscal</div>
-            </div>
-            <div className="mt-3 space-y-2">
-              {fiscalClasses.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-between gap-3 rounded-md bg-muted/40 px-3 py-2 text-sm"
-                >
-                  <span className="text-muted-foreground">{item.range}</span>
-                  <span className="font-medium">{item.label}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
+          {!dadosReais && (
+            <Card className="p-4">
+              <div className="flex items-center gap-2">
+                <FileCheck className="h-4 w-4 text-primary" />
+                <div className="font-display text-sm font-semibold">Classificação Fiscal</div>
+              </div>
+              <div className="mt-3 space-y-2">
+                {fiscalClasses.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-center justify-between gap-3 rounded-md bg-muted/40 px-3 py-2 text-sm"
+                  >
+                    <span className="text-muted-foreground">{item.range}</span>
+                    <span className="font-medium">{item.label}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
 
-          <Card className="p-4">
+          <Card id="fontes" className="scroll-mt-24 p-4">
             <div className="flex items-center gap-2">
               <Database className="h-4 w-4 text-primary" />
-              <div className="font-display text-sm font-semibold">Fontes Esperadas</div>
+              <div className="font-display text-sm font-semibold">
+                {dadosReais ? "Fontes usadas e atualização" : "Fontes esperadas"}
+              </div>
             </div>
             <div className="mt-3 space-y-3">
-              {fontesDados.map((fonte) => (
-                <div key={fonte.id} className="border-l-2 border-primary pl-3">
-                  <div className="text-sm font-medium">{fonte.nome}</div>
-                  <div className="text-xs text-muted-foreground">{fonte.orgao}</div>
-                  <div className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                    {fonte.periodicidade}
-                  </div>
-                </div>
-              ))}
+              {dadosReais
+                ? fontesUsadas.map((fonte) => (
+                    <div key={fonte.nome} className="border-l-2 border-primary pl-3">
+                      <div className="text-sm font-medium">{fonte.nome}</div>
+                      <div className="text-xs leading-relaxed text-muted-foreground">
+                        {fonte.oque}
+                      </div>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        Atualização: {fonte.quando}
+                      </div>
+                    </div>
+                  ))
+                : fontesDados.map((fonte) => (
+                    <div key={fonte.id} className="border-l-2 border-primary pl-3">
+                      <div className="text-sm font-medium">{fonte.nome}</div>
+                      <div className="text-xs text-muted-foreground">{fonte.orgao}</div>
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {fonte.periodicidade}
+                      </div>
+                    </div>
+                  ))}
             </div>
+            {dadosReais && (
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                As cargas rodam sozinhas no GitHub Actions; a data de cada base aparece no topo das
+                páginas.
+              </p>
+            )}
           </Card>
 
           <Card className="p-4">
@@ -416,8 +572,7 @@ function MetodologiaPage() {
             <div className="text-xs uppercase tracking-wider text-muted-foreground">Limitações</div>
             {dadosReais ? (
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                Todos os números vêm de fontes oficiais (IBGE, SICONFI, Tesouro, DATASUS, PNCP e
-                TSE).
+                Todos os números vêm das fontes listadas acima.
                 {semFonte.length > 0 &&
                   ` Ainda sem fonte oficial integrada, e por isso mostrados como "sem dado": ${semFonte.join(", ")}.`}
               </p>

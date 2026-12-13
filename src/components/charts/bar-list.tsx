@@ -29,7 +29,7 @@ export function BarList({
   sort?: boolean;
 }) {
   const top = max ?? Math.max(...items.map((i) => i.value), 0);
-  const isOther = (label: string) => /^outr[oa]s$/i.test(label.trim());
+  const isOther = (label: string) => /^outr[oa]s\b/i.test(label.trim());
   const rows = sort
     ? [...items].sort((a, b) => {
         if (isOther(a.label) !== isOther(b.label)) return isOther(a.label) ? 1 : -1;

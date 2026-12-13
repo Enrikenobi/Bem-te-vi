@@ -7,8 +7,19 @@ import type { BuscaContratosFiltro, BuscaContratosResultado } from "./busca-cont
 export const POR_PAGINA = 30;
 
 /**
+ * Valor fora do padrão: a marca do ETL (acima de 20% da receita do ano, ou da receita inteira em
+ * concessões e PPPs) ou show acima de R$ 5 milhões, o mesmo teto da página de shows. Cachê de
+ * atração nacional fica perto de R$ 1,5 mi; R$ 50 mi por um show de carnaval é erro de digitação
+ * que a regra da receita não pega em cidade média.
+ */
+// Show de artista: tem "show" e artista/cantor/banda, e não é estrutura, fogos ou decoração de evento.
+const SUSPEITO = `(c.suspeito or (c.valor > 5000000
+  and o.texto ~* '\\mshows?\\M' and o.texto ~* '\\m(art[ií]stic|cantora?|banda|artista|dupla)'
+  and o.texto !~* '(pirot|aqu[aá]tic|estrutura|decora|organiza[cç])'))`;
+
+/**
  * Busca nos contratos completos das prefeituras (banco Neon, carregado pelo ETL).
- * Contrato marcado como suspeito (desproporcional à receita do ano da cidade, ver contratos.e_suspeito no ETL) aparece na lista
+ * Contrato com valor fora do padrão (ver SUSPEITO e contratos.e_suspeito no ETL) aparece na lista
  * mas fica fora do total, como nos arquivos estáticos.
  */
 export async function buscarContratos(
@@ -63,10 +74,10 @@ export async function buscarContratos(
 
   const [totais, itens] = await Promise.all([
     sql.query(
-      `select count(*) filter (where not c.suspeito) as total,
-              coalesce(sum(c.valor) filter (where not c.suspeito), 0) as valor,
+      `select count(*) filter (where not ${SUSPEITO}) as total,
+              coalesce(sum(c.valor) filter (where not ${SUSPEITO}), 0) as valor,
               count(distinct c.ibge) as municipios,
-              count(*) filter (where c.suspeito) as suspeitos
+              count(*) filter (where ${SUSPEITO}) as suspeitos
        ${de} ${condicao}`,
       filtroParams,
     ),
@@ -75,7 +86,7 @@ export async function buscarContratos(
       `select lpad(c.orgao::text, 14, '0') || '-2-' || lpad(c.seq::text, 6, '0') || '/' || c.ano_pncp as id,
               c.ibge, m.nome as municipio, m.uf, c.data_assinatura, f.ni as fornecedor_ni,
               f.nome as fornecedor_nome, f.tipo as tipo_pessoa, c.valor, k.nome as categoria,
-              o.texto as objeto, c.suspeito,
+              o.texto as objeto, ${SUSPEITO} as suspeito,
               case when c.compra_seq is not null then
                 lpad(coalesce(c.compra_orgao, c.orgao)::text, 14, '0') || '-1-' || lpad(c.compra_seq::text, 6, '0') || '/' || c.compra_ano
               end as compra

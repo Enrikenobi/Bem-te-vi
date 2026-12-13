@@ -3,7 +3,9 @@ import { cadaCem, fraseDeFora } from "@/lib/contas";
 import { formatReais } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const reais = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
+// Inteiros pelo método dos maiores restos: as partes mostradas somam exatamente R$ 100.
+const reais = (p: { reais: number }) =>
+  p.reais === 0 ? "menos de R$ 1" : `R$ ${p.reais.toLocaleString("pt-BR")}`;
 
 /** "De onde vem cada R$ 100": barra empilhada única + legenda com o valor de cada parte. */
 export function CadaCem({
@@ -29,16 +31,16 @@ export function CadaCem({
       <div
         className="flex h-9 w-full overflow-hidden rounded-lg"
         role="img"
-        aria-label={partes.map((p) => `${p.rotulo}: ${reais(p.porCem)}`).join("; ")}
+        aria-label={partes.map((p) => `${p.rotulo}: ${reais(p)}`).join("; ")}
       >
         {partes.map((p) => (
           <div
             key={p.chave}
             className="flex items-center justify-center border-r-2 border-card text-[0.7rem] font-bold text-white last:border-r-0"
             style={{ width: `${p.porCem}%`, background: p.cor }}
-            title={`${p.rotulo}: ${reais(p.porCem)} de cada R$ 100`}
+            title={`${p.rotulo}: ${reais(p)} de cada R$ 100`}
           >
-            {p.porCem >= 8 ? Math.round(p.porCem) : ""}
+            {p.porCem >= 8 ? p.reais : ""}
           </div>
         ))}
       </div>
@@ -53,7 +55,7 @@ export function CadaCem({
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-medium text-foreground">{p.rotulo}</span>
-                <span className="font-numeric shrink-0 font-bold">{reais(p.porCem)}</span>
+                <span className="font-numeric shrink-0 font-bold">{reais(p)}</span>
               </div>
               {!compacto && (
                 <p className="text-xs text-muted-foreground">

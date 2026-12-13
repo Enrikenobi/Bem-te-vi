@@ -55,12 +55,16 @@ function useNumeros() {
 
   const real = source.kind === "api" && !isLoading;
   const ano = source.fiscalYear;
-  // Só os balanços do ano exibido: cidades cujo último balanço é de anos anteriores ficam de fora.
+  const anos = source.fiscalYears ?? [];
+  const periodo = anos.length > 1 ? `${Math.min(...anos)} e ${Math.max(...anos)}` : null;
+  // Mesmo recorte de /contas, /estados e /quem-financia: o último balanço entregue de cada cidade.
+  // Quem ainda não entregou o do ano exibido entra com o anterior, e a tela diz quantas são.
   const contas = useMemo(
-    () =>
-      real
-        ? contagensContas(municipios.filter((m) => temContas(m) && (!ano || m.exercicio === ano)))
-        : null,
+    () => (real ? contagensContas(municipios.filter(temContas)) : null),
+    [municipios, real],
+  );
+  const anosAnteriores = useMemo(
+    () => (real && ano ? municipios.filter((m) => temContas(m) && m.exercicio !== ano).length : 0),
     [municipios, real, ano],
   );
   const shows = useMemo(() => (real ? resumoShows(municipios) : null), [municipios, real]);
@@ -78,8 +82,9 @@ function useNumeros() {
     ano,
     // Carga terminou sem os dados oficiais (falha da API): o aviso do topo explica e oferece repetir.
     falhou: !isLoading && !source.isPending && source.kind !== "api",
-    municipiosComDados: real ? municipios.length : null,
     contas,
+    anosAnteriores,
+    periodo,
     shows,
     emendasAno,
     emendasTotal,
@@ -199,7 +204,9 @@ function Hero({ n }: { n: Numeros }) {
           <div className="flex items-center gap-3">
             <BrandMark className="h-11 w-11 shrink-0" />
             <p className="text-sm font-semibold text-muted-foreground">
-              {n.ano ? `O Bem-te-vi viu nas contas de ${n.ano}:` : "O Bem-te-vi viu nas contas:"}
+              {n.ano
+                ? `O Bem-te-vi viu nos balanços de ${n.ano}:`
+                : "O Bem-te-vi viu nos balanços das prefeituras:"}
             </p>
           </div>
           <p className="mt-2 font-numeric text-5xl font-bold leading-none text-primary md:text-6xl">
@@ -220,10 +227,12 @@ function Hero({ n }: { n: Numeros }) {
             {c ? (
               <>
                 {Math.round(pctVermelho ?? 0)}% das {formatNum(c.comDados)} cidades com balanço
-                {n.ano ? ` de ${n.ano}` : ""} entregue ao Tesouro.{" "}
-                <span className="whitespace-nowrap">
-                  {formatNum(c.deficitCronico)} fecharam no vermelho em 3 anos ou mais.
-                </span>
+                entregue ao Tesouro
+                {n.anosAnteriores > 0
+                  ? ` (${formatNum(n.anosAnteriores)} ainda sem o de ${n.ano}, contadas pelo último entregue)`
+                  : ""}
+                . {formatNum(c.deficitCronico)} fecharam no vermelho em 3 ou mais anos
+                {n.periodo ? ` entre ${n.periodo}` : ""} (não só no último).
               </>
             ) : n.falhou ? (
               "Os dados oficiais não carregaram agora. Tente de novo pelo aviso no topo."
@@ -270,14 +279,14 @@ function NumerosFaixa({ n }: { n: Numeros }) {
   const c = n.contas;
   const itens = [
     {
-      valor: n.municipiosComDados !== null ? formatNum(n.municipiosComDados) : null,
+      valor: c ? formatNum(c.comDados) : null,
       rotulo: "municípios com contas analisadas",
       fonte: "SICONFI / Tesouro Nacional",
     },
     {
       valor: c ? formatNum(c.naoSustentam) : null,
       rotulo: "não pagam prefeitura e câmara com receita própria",
-      fonte: n.ano ? `balanços de ${n.ano}` : "balanços anuais",
+      fonte: "último balanço entregue de cada cidade",
     },
     {
       valor: n.emendasTotal !== null ? formatReais(n.emendasTotal) : null,
@@ -289,7 +298,7 @@ function NumerosFaixa({ n }: { n: Numeros }) {
     {
       valor: n.shows ? formatReais(n.shows.total * 1e6) : null,
       rotulo: n.shows
-        ? `em shows contratados por ${formatNum(n.shows.cidades)} prefeituras`
+        ? `em shows contratados por ${formatNum(n.shows.cidades)} prefeituras${n.ano ? ` em ${n.ano}` : ""}`
         : "em shows contratados pelas prefeituras",
       fonte: "PNCP, contratos por inexigibilidade",
     },

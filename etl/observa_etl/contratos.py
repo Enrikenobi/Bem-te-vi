@@ -131,7 +131,24 @@ FRACAO_SUSPEITA = 0.2
 _CONCESSAO = re.compile(r"concess|parceria p[uú]blico|\bppp\b", re.IGNORECASE)
 
 
+# Show acima do teto da página de shows (pncp.VALOR_MAX_CONTRATO) também fica fora das somas, com
+# ou sem receita conhecida: cachê nacional fica perto de R$ 1,5 mi, e R$ 50 mi por um show de
+# carnaval passa na regra dos 20% em cidade de R$ 260 mi de receita.
+VALOR_MAX_SHOW = 5_000_000
+# Só show de artista: "show" + artista/cantor/banda, sem estrutura, fogos ou decoração de evento.
+_SHOW = re.compile(r"\bshows?\b", re.IGNORECASE)
+_ARTISTA = re.compile(r"\b(art[ií]stic|cantora?\b|banda\b|artista|dupla\b)", re.IGNORECASE)
+_NAO_ARTISTA = re.compile(r"pirot|aqu[aá]tic|estrutura|decora|organiza[cç]", re.IGNORECASE)
+
+
+def e_show_artista(objeto: str | None) -> bool:
+    o = objeto or ""
+    return bool(_SHOW.search(o) and _ARTISTA.search(o) and not _NAO_ARTISTA.search(o))
+
+
 def e_suspeito(valor_contrato: float, objeto: str | None, receita_anual: float | None) -> bool:
+    if valor_contrato > VALOR_MAX_SHOW and e_show_artista(objeto):
+        return True
     if not receita_anual or receita_anual <= 0:
         return False
     if valor_contrato > receita_anual:
@@ -141,7 +158,11 @@ def e_suspeito(valor_contrato: float, objeto: str | None, receita_anual: float |
 
 def podar(maiores: list[dict]) -> list[dict]:
     ordenados = sorted(maiores, key=lambda x: -x["valor"])
-    return ordenados[:TOP_CONTRATOS_MES] + [c for c in ordenados[TOP_CONTRATOS_MES:] if c["valor"] >= CANDIDATO_SUSPEITO]
+    # Fica também todo show de artista acima do teto: ele sai das somas mesmo fora dos maiores do mês.
+    return ordenados[:TOP_CONTRATOS_MES] + [
+        c for c in ordenados[TOP_CONTRATOS_MES:]
+        if c["valor"] >= CANDIDATO_SUSPEITO or (c["valor"] > VALOR_MAX_SHOW and e_show_artista(c.get("objeto")))
+    ]
 
 
 def build_mes(ano: int, mes: int, *, ate: date | None = None, buscar=_get, linhas: list | None = None) -> dict:

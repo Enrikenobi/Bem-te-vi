@@ -165,7 +165,7 @@ function QuemFinanciaPage() {
             <KpiCard
               label="Na cidade típica, vem de fora"
               value={mediana == null ? "—" : pct(mediana)}
-              hint="mediana: União, estado e Fundeb"
+              hint="mediana das cidades: metade depende mais que isso de União, estado e Fundeb. O mapa mostra outra conta, a média simples por estado."
               icon={Landmark}
             />
             <KpiCard
@@ -181,7 +181,7 @@ function QuemFinanciaPage() {
             <KpiCard
               label={`Emendas pagas${anoEmendas ? ` em ${anoEmendas}` : ""}`}
               value={formatReais(c.emendas * 1e6)}
-              hint="a prefeituras, por deputados e senadores"
+              hint="todas as emendas (individuais, de bancada e Pix), pelo Tesouro Transparente. O ranking de /emendas usa o Portal da Transparência, que conta pela data do pagamento e separa por autor."
               icon={Gift}
             />
           </div>

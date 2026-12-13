@@ -27,11 +27,11 @@ import { municipioPathParam } from "@/lib/municipio-url";
 export const Route = createFileRoute("/contratos")({
   head: () => ({
     meta: [
-      { title: "Para quem as prefeituras pagam — Bem-te-vi" },
+      { title: "Com quem as prefeituras fecham contratos — Bem-te-vi" },
       {
         name: "description",
         content:
-          "Contratos das prefeituras publicados no PNCP: as empresas que mais recebem e as cidades em que poucos fornecedores levam quase tudo.",
+          "Contratos das prefeituras publicados no PNCP: as empresas com mais valor contratado e as cidades em que poucos fornecedores levam quase tudo.",
       },
     ],
   }),
@@ -43,6 +43,7 @@ export const Route = createFileRoute("/contratos")({
       .optional()
       .catch(undefined),
     pagina: z.coerce.number().int().min(1).max(100).optional().catch(undefined),
+    ano: z.coerce.number().int().min(2021).max(2100).optional().catch(undefined),
   }),
   component: ContratosPage,
 });
@@ -151,17 +152,18 @@ function ContratosPage() {
   };
   const explicacao: Record<Lista, string> = {
     fornecedores:
-      "Empresas que mais receberam de prefeituras no ano, somando todos os municípios. Pessoas físicas ficam de fora desta lista.",
+      "Empresas com mais valor contratado por prefeituras no ano, somando todos os municípios. É valor de contrato publicado, não pagamento. Pessoas físicas ficam de fora desta lista.",
     concentracao: `Cidades em que o maior fornecedor levou a maior parte do dinheiro dos contratos. Só entram prefeituras com pelo menos R$ ${MINIMO_CONCENTRACAO} milhões em contratos no ano. Concentração alta não prova irregularidade, mas merece um olhar: pode ser obra grande, consórcio ou pouca concorrência.`,
-    total: "Soma dos contratos que a prefeitura publicou no PNCP no ano.",
+    total:
+      "Soma do valor dos contratos que a prefeitura publicou no PNCP no ano. Contrato de vários anos (concessão, aluguel, coleta de lixo) entra com o valor total de uma vez.",
   };
 
   const carregando = isLoading || carregandoNacional;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Para quem as prefeituras pagam"
-        description="Contratos publicados pelas prefeituras no Portal Nacional de Contratações Públicas (PNCP)."
+        title="Com quem as prefeituras fecham contratos"
+        description="Contratos publicados pelas prefeituras no Portal Nacional de Contratações Públicas (PNCP). Os valores são o que foi contratado, não o que já foi pago."
       />
       <DataFreshness source={source} onRetry={retry} />
       <BuscaContratos
@@ -187,10 +189,12 @@ function ContratosPage() {
           <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
             <p className="flex gap-2 text-sm text-muted-foreground">
               <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              Contratos de {nacional.ano}. Só entra o que a prefeitura publicou no PNCP; cidades com
-              até 20 mil habitantes têm até 2027 para publicar tudo lá. Contrato acima de 20% da
-              receita do ano da prefeitura (fora concessões e PPPs) fica marcado como "valor fora do
-              padrão" e fora das somas: quase sempre é erro de digitação no PNCP.
+              Rankings abaixo: contratos publicados no PNCP em {nacional.ano} (a busca acima cobre
+              todos os anos carregados). Valor contratado não é pagamento: contrato de vários anos
+              entra com o valor total. Cidades com até 20 mil habitantes têm até 2027 para publicar
+              tudo lá. Contrato acima de 20% da receita do ano da prefeitura (fora concessões e
+              PPPs), ou show acima de R$ 5 milhões, fica marcado como "valor fora do padrão" e fora
+              das somas: quase sempre é erro de digitação no PNCP.
             </p>
             {lista !== "fornecedores" && (
               <Select value={uf} onValueChange={setUf}>
@@ -211,7 +215,7 @@ function ContratosPage() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <KpiCard
-              label={`Contratos de prefeituras em ${nacional.ano}`}
+              label={`Valor contratado por prefeituras em ${nacional.ano}`}
               value={mi(total)}
               icon={FileSignature}
             />

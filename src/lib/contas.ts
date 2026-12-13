@@ -81,10 +81,10 @@ export function luzPessoal(rgf: Rgf | null, limitePadrao = LIMITE_PESSOAL_MUNICI
   const nivel: Nivel = p > limite ? "Crítico" : p > limite * 0.9 ? "Atenção" : "Saudável";
   const frase =
     nivel === "Crítico"
-      ? `Gastou ${pct(p)} da receita com pessoal, acima do limite de ${pct(limite, 0)} da Lei de Responsabilidade Fiscal.`
+      ? `Gastou ${pct(p)} da receita corrente líquida com pessoal, acima do limite de ${pct(limite, 0)} da Lei de Responsabilidade Fiscal.`
       : nivel === "Atenção"
-        ? `Gastou ${pct(p)} da receita com pessoal, perto do limite de ${pct(limite, 0)}.`
-        : `Gastou ${pct(p)} da receita com pessoal; o limite legal é ${pct(limite, 0)}.`;
+        ? `Gastou ${pct(p)} da receita corrente líquida com pessoal, perto do limite de ${pct(limite, 0)}.`
+        : `Gastou ${pct(p)} da receita corrente líquida com pessoal; o limite legal é ${pct(limite, 0)}.`;
   return { id: "pessoal", titulo, valor: pct(p), nivel, frase };
 }
 
@@ -143,7 +143,8 @@ export const FONTES_ROTULOS = [
   {
     chave: "fundeb",
     rotulo: "Fundeb",
-    detalhe: "Fundo da educação básica, dividido pelo número de alunos",
+    detalhe:
+      "Fundo da educação básica, dividido pelo número de alunos (a complementação da União entra em Governo federal)",
     cor: "var(--chart-5)",
   },
   {
@@ -160,16 +161,44 @@ export const FONTES_ROTULOS = [
   },
 ] as const;
 
-export type FonteParte = (typeof FONTES_ROTULOS)[number] & { valor: number; porCem: number };
+export type FonteParte = (typeof FONTES_ROTULOS)[number] & {
+  valor: number;
+  porCem: number;
+  /** Reais inteiros de cada R$ 100: as partes somam exatamente 100 (maiores restos). */
+  reais: number;
+};
+
+/**
+ * Arredonda percentuais para inteiros que somam exatamente `total`, dando a sobra às partes com
+ * maior resto (método dos maiores restos). Evita "R$ 38 + 23 + 23 + 12 + 5 = R$ 101".
+ */
+export function inteirosQueSomam(valores: number[], total = 100): number[] {
+  const soma = valores.reduce((a, b) => a + b, 0);
+  if (soma <= 0) return valores.map(() => 0);
+  const exatos = valores.map((v) => (v / soma) * total);
+  const base = exatos.map(Math.floor);
+  let falta = total - base.reduce((a, b) => a + b, 0);
+  const ordem = exatos
+    .map((v, i) => [v - Math.floor(v), i] as const)
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (const [, i] of ordem) {
+    if (falta <= 0) break;
+    base[i] += 1;
+    falta -= 1;
+  }
+  return base;
+}
 
 // Divide a receita em partes que somam R$ 100. Valores negativos (estornos) viram zero.
 export function cadaCem(fontes: FontesAno): FonteParte[] {
   const valores = FONTES_ROTULOS.map((f) => Math.max(0, fontes[f.chave]));
   const soma = valores.reduce((a, b) => a + b, 0);
+  const inteiros = inteirosQueSomam(valores);
   return FONTES_ROTULOS.map((f, i) => ({
     ...f,
     valor: valores[i],
     porCem: soma > 0 ? (valores[i] / soma) * 100 : 0,
+    reais: inteiros[i],
   }));
 }
 
@@ -181,9 +210,9 @@ export function ultimoAnoFontes(fontes: Record<string, FontesAno>): [number, Fon
 }
 
 export function fraseDeFora(partes: FonteParte[], ente = "pela própria cidade"): string {
-  const por = (chave: string) => partes.find((p) => p.chave === chave)?.porCem ?? 0;
-  const propria = Math.round(por("propria"));
-  const fora = Math.round(por("uniao") + por("estado") + por("fundeb"));
+  const por = (chave: string) => partes.find((p) => p.chave === chave)?.reais ?? 0;
+  const propria = por("propria");
+  const fora = por("uniao") + por("estado") + por("fundeb");
   return `De cada R$ 100 que entram, R$ ${propria} são arrecadados ${ente} e R$ ${fora} vêm da União, do estado e do Fundeb.`;
 }
 
@@ -192,23 +221,30 @@ export function fraseEstrutura(cobertura: number | null): string | null {
   if (cobertura < 1) {
     return `A arrecadação própria não paga nem a câmara de vereadores e a administração da prefeitura: cobre ${Math.round(cobertura * 100)}% desse custo.`;
   }
-  return `A arrecadação própria paga a câmara e a administração da prefeitura ${cobertura.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} vezes.`;
+  return `A arrecadação própria cobre o custo da câmara de vereadores e da administração da prefeitura: é ${cobertura.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} vezes esse custo.`;
 }
+
+/** Emendas que a página mostra (mesma fonte do card), para o texto de compartilhar usar igual. */
+export type EmendasExibidas = { total: number; ano: number };
 
 // Três frases para o card de compartilhar e para o topo da página.
 export function resumoCidade(
   nome: string,
   contas: ContasMunicipio,
   fontes: Record<string, FontesAno>,
+  emendasExibidas?: EmendasExibidas | null,
 ): string[] {
   const out = [
     luzResultado(contas.deficitAnos, contas.anosDca, contas.resultado, contas.exercicio).frase,
   ];
   const ultimo = ultimoAnoFontes(fontes);
   if (ultimo) out.push(fraseDeFora(cadaCem(ultimo[1])));
-  if (contas.emendas > 0) {
+  // O card da página usa o Portal da Transparência (CGU) quando há o arquivo de autores; o texto
+  // de compartilhar precisa sair com o mesmo número que a pessoa está vendo.
+  const emendas = emendasExibidas ?? { total: contas.emendas, ano: contas.emendasAno };
+  if (emendas.total > 0) {
     out.push(
-      `Recebeu ${formatReais(contas.emendas)} em emendas parlamentares pagas em ${contas.emendasAno}.`,
+      `Recebeu ${formatReais(emendas.total)} em emendas parlamentares pagas em ${emendas.ano}.`,
     );
   } else {
     const estrutura = fraseEstrutura(contas.estrutura.cobertura);

@@ -132,12 +132,6 @@ export function AppSidebar() {
 
       <SidebarFooter className="border-t border-sidebar-border">
         <div className="px-2 py-2 text-[11px] leading-relaxed text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
-          <Link
-            to="/metodologia"
-            className="underline underline-offset-2 hover:text-sidebar-foreground"
-          >
-            Metodologia e fontes
-          </Link>
           <a
             href={REPO_URL}
             target="_blank"

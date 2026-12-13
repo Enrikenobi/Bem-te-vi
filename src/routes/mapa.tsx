@@ -37,8 +37,8 @@ export const Route = createFileRoute("/mapa")({
 
 const metricOptions = [
   { key: "score", label: "Score Municipal", suffix: "" },
-  { key: "dependenciaFiscal", label: "Dependência Fiscal", suffix: "%" },
-  { key: "autossuficiencia", label: "Autossuficiência", suffix: "%" },
+  { key: "dependenciaFiscal", label: "Dependência (União, estado e Fundeb)", suffix: "%" },
+  { key: "autossuficiencia", label: "Arrecadação própria", suffix: "%" },
   { key: "educacao", label: "Educação", suffix: "" },
   { key: "saude", label: "Saúde", suffix: "" },
   { key: "eficiencia", label: "Eficiência", suffix: "" },
@@ -197,7 +197,7 @@ function MapaPage() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {selectedRow
                     ? selectedRow.label
-                    : `Média ${mode === "regioes" ? "das regiões" : "dos estados"}`}
+                    : `Média simples ${mode === "regioes" ? "das regiões" : "dos estados"}`}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -211,7 +211,7 @@ function MapaPage() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {selectedRow
                     ? `${selectedMetric.label} · ${selectedRow.sub}`
-                    : `${selectedMetric.label} · clique no mapa ou na lista para detalhar`}
+                    : `${selectedMetric.label} · cada ${mode === "regioes" ? "região" : "estado"} é a média das suas cidades, sem peso por população; o DF não tem municípios e fica de fora. Clique no mapa ou na lista para detalhar`}
                 </p>
                 {selectedRow && (
                   <button

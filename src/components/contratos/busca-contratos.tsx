@@ -27,11 +27,16 @@ import { municipioPathParam } from "@/lib/municipio-url";
 const UFS =
   "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
 const POR_PAGINA = 30;
+/** A busca mostra no máximo 100 páginas (3.000 contratos), ordenadas do maior valor para o menor. */
+const MAX_PAGINAS = 100;
+/** Anos carregados no banco de contratos (ETL de contratos). */
+const ANOS_BUSCA = [2026, 2025];
 
 export interface BuscaContratosParams {
   busca?: string;
   uf?: string;
   pagina?: number;
+  ano?: number;
 }
 
 function ContratoItem({
@@ -68,7 +73,7 @@ function ContratoItem({
           >
             {c.municipio}/{c.uf}
           </Link>
-          {c.data && <span>{c.data.split("-").reverse().join("/")}</span>}
+          {c.data && <span>assinado em {c.data.split("-").reverse().join("/")}</span>}
           {c.categoria && <span>{c.categoria}</span>}
           {ehCnpj ? (
             <button
@@ -113,6 +118,7 @@ export function BuscaContratos({
     const parsed = buscaContratosFiltroSchema.safeParse({
       ...filtroDoTexto(params.busca),
       uf: params.uf,
+      ano: params.ano,
       pagina: params.pagina,
     });
     return parsed.success ? parsed.data : null;
@@ -127,11 +133,19 @@ export function BuscaContratos({
 
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    onChange({ busca: texto.trim() || undefined, uf: params.uf, pagina: undefined });
+    onChange({
+      busca: texto.trim() || undefined,
+      uf: params.uf,
+      ano: params.ano,
+      pagina: undefined,
+    });
   };
   const pagina = params.pagina ?? 1;
   const r = query.data;
-  const paginas = r ? Math.min(100, Math.ceil((r.total + r.suspeitos) / POR_PAGINA)) : 0;
+  const totalPaginas = r ? Math.ceil((r.total + r.suspeitos) / POR_PAGINA) : 0;
+  const paginas = Math.min(MAX_PAGINAS, totalPaginas);
+  const periodo = params.ano ? `em ${params.ano}` : `em ${[...ANOS_BUSCA].sort().join(" e ")}`;
+  const falaDeShow = /\bshows?\b/i.test(params.busca ?? "");
 
   return (
     <Card className="flex flex-col gap-4 p-4">
@@ -168,6 +182,24 @@ export function BuscaContratos({
             ))}
           </SelectContent>
         </Select>
+        <Select
+          value={params.ano ? String(params.ano) : "todos"}
+          onValueChange={(a) =>
+            onChange({ ...params, ano: a === "todos" ? undefined : Number(a), pagina: undefined })
+          }
+        >
+          <SelectTrigger className="h-10 w-full md:w-36" aria-label="Ano da busca">
+            <SelectValue placeholder="Ano" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos os anos</SelectItem>
+            {ANOS_BUSCA.map((a) => (
+              <SelectItem key={a} value={String(a)}>
+                {a}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button type="submit" className="h-10">
           <Search aria-hidden className="h-4 w-4" /> Buscar
         </Button>
@@ -192,20 +224,35 @@ export function BuscaContratos({
               "Nenhum contrato encontrado."
             ) : (
               <>
-                <strong>{formatNum(r.total)}</strong> {r.total === 1 ? "contrato" : "contratos"},
-                somando <strong>{formatReais(r.valor)}</strong>, em {formatNum(r.municipios)}{" "}
+                <strong>{formatNum(r.total)}</strong> {r.total === 1 ? "contrato" : "contratos"}{" "}
+                publicados {periodo}, somando <strong>{formatReais(r.valor)}</strong> em valor
+                contratado, em {formatNum(r.municipios)}{" "}
                 {r.municipios === 1 ? "prefeitura" : "prefeituras"}.
               </>
             )}
             {r.suspeitos > 0 &&
-              ` ${formatNum(r.suspeitos)} com valor desproporcional à receita da cidade ficaram fora da soma (valor fora do padrão).`}
+              ` ${formatNum(r.suspeitos)} com valor fora do padrão ficaram fora da soma.`}
+            {totalPaginas > MAX_PAGINAS &&
+              ` A lista mostra os ${formatNum(MAX_PAGINAS * POR_PAGINA)} de maior valor; refine a busca por estado ou ano para ver os outros.`}
           </p>
+          {falaDeShow && (
+            <p className="text-sm text-muted-foreground">
+              A busca acha a palavra em qualquer contrato (inclui palco, som e estrutura de
+              eventos). A página{" "}
+              <Link to="/shows" className="text-primary underline-offset-4 hover:underline">
+                Shows
+              </Link>{" "}
+              conta só contratações de artistas por inexigibilidade, por isso os totais diferem.
+            </p>
+          )}
           <ol className="flex flex-col gap-3">
             {r.itens.map((c) => (
               <ContratoItem
                 key={c.id}
                 c={c}
-                onFornecedor={(ni) => onChange({ busca: ni, uf: params.uf, pagina: undefined })}
+                onFornecedor={(ni) =>
+                  onChange({ busca: ni, uf: params.uf, ano: params.ano, pagina: undefined })
+                }
               />
             ))}
           </ol>

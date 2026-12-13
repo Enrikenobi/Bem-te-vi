@@ -486,7 +486,8 @@ def contas_municipio(dca: dict[int, dict], rgf: dict | None, capag: dict | None,
     total = receitas["total"]
     fontes = receitas.get("fontes") or {}
     de_fora = sum(fontes.get(k, 0.0) for k in ("uniao", "estado", "fundeb"))
-    estrutura = despesas.get("legislativa", 0.0) + despesas["funcoes"].get("Administração", 0.0)
+    administracao = despesas["funcoes"].get("Administração", 0.0)
+    estrutura = despesas.get("legislativa", 0.0) + administracao
     propria = max(receitas["receitaPropria"], 0.0)
     deficit_anos = sum(1 for d in dca.values() if d["despesas"]["total"] > d["receitas"]["total"])
     emendas_ano = (emendas or {}).get(str(ano_emendas)) or {}
@@ -500,7 +501,9 @@ def contas_municipio(dca: dict[int, dict], rgf: dict | None, capag: dict | None,
             "receitaPropria": round(propria, 2),
             "legislativa": round(despesas.get("legislativa", 0.0), 2),
             "administracao": round(despesas["funcoes"].get("Administração", 0.0), 2),
-            "cobertura": round(propria / estrutura, 2) if estrutura else None,
+            # Toda prefeitura tem despesa de administração: zero no balanço é falta de lançamento, e a
+            # cobertura sairia inflada (ex.: 50 vezes). Fica sem dado.
+            "cobertura": round(propria / estrutura, 2) if estrutura and administracao > 0 else None,
         },
         "rgf": rgf,
         "capag": capag,

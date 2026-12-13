@@ -163,15 +163,26 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // A página inicial é uma landing de largura total, sem menu lateral nem barra do painel.
   const isLanding = useRouterState({ select: (s) => s.location.pathname === "/" });
+  // Enquanto a próxima página carrega, uma barra fina no topo mostra que o clique funcionou.
+  const carregando = useRouterState({ select: (s) => s.status === "pending" });
+  const barra = carregando ? (
+    <div
+      role="progressbar"
+      aria-label="Carregando a página"
+      className="fixed inset-x-0 top-0 z-[60] h-1 animate-pulse bg-primary"
+    />
+  ) : null;
   if (isLanding) {
     return (
       <QueryClientProvider client={queryClient}>
+        {barra}
         <Outlet />
       </QueryClientProvider>
     );
   }
   return (
     <QueryClientProvider client={queryClient}>
+      {barra}
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset className="min-w-0">

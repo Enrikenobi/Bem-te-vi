@@ -39,7 +39,7 @@ async function desenharCard({ titulo, subtitulo, frases, caminho }: CardInfo): P
 
   ctx.fillStyle = "#007a3d";
   ctx.font = "600 30px 'Source Sans 3', sans-serif";
-  ctx.fillText("OBSERVA BRASIL · DADOS OFICIAIS", 72, 80);
+  ctx.fillText("BEM-TE-VI · DADOS OFICIAIS", 72, 80);
   ctx.fillStyle = "#1c1c1c";
   ctx.font = "700 64px 'Source Sans 3', sans-serif";
   const linhasTitulo = quebrarLinhas(ctx, titulo, lado - 180).slice(0, 2);
@@ -67,7 +67,7 @@ async function desenharCard({ titulo, subtitulo, frases, caminho }: CardInfo): P
 
   ctx.fillStyle = "#5f5f5f";
   ctx.font = "400 26px 'Source Sans 3', sans-serif";
-  ctx.fillText("Fontes: Tesouro Nacional (SICONFI, CAPAG, emendas) e IBGE", 72, lado - 90);
+  ctx.fillText("Fontes: Tesouro Nacional, Portal da Transparência (CGU) e IBGE", 72, lado - 90);
   ctx.fillStyle = "#007a3d";
   ctx.font = "600 30px 'JetBrains Mono', monospace";
   ctx.fillText(`${window.location.host}${caminho}`, 72, lado - 44);

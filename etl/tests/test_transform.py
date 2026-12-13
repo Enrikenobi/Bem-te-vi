@@ -587,6 +587,17 @@ class SuspeitoTest(unittest.TestCase):
         from observa_etl.contratos import e_suspeito
         self.assertTrue(e_suspeito(1.5e9, "Locação do imóvel comercial", 6.2e9))  # 24% da receita
         self.assertFalse(e_suspeito(1.8e9, "Concessão administrativa para iluminação", 3.4e9))
+        # Show de artista acima de R$ 5 mi é erro de digitação mesmo abaixo de 20% da receita.
+        self.assertTrue(e_suspeito(50e6, "Contratação do show artístico do cantor Marcinho no Carnaval", 267e6))
+        # Estrutura e fogos de evento podem custar isso: ficam na soma.
+        self.assertFalse(e_suspeito(7e6, "Serviços de show pirotécnico coreografado", 3e9))
+        self.assertFalse(e_suspeito(1.2e6, "Contratação do show artístico da banda X", 267e6))
         self.assertTrue(e_suspeito(4e9, "Concessão", 3.4e9))  # maior que a receita
         self.assertFalse(e_suspeito(1e6, "Merenda", 50e6))
         self.assertFalse(e_suspeito(1e9, "Obra", None))
+
+    def test_podar_guarda_show_acima_do_teto(self):
+        from observa_etl.contratos import TOP_CONTRATOS_MES, podar
+        obras = [{"valor": 7e6, "objeto": "Pavimentação"} for _ in range(TOP_CONTRATOS_MES)]
+        show = {"valor": 6e6, "objeto": "Show artístico do cantor X"}
+        self.assertIn(show, podar(obras + [show]))
