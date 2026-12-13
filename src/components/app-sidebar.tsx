@@ -111,7 +111,8 @@ export function AppSidebar() {
 
       <SidebarContent>
         {groups.map((g) => {
-          const aberto = !g.recolhido || maisAberto || g.items.some((item) => isActive(item.url));
+          const aberto =
+            !g.recolhido || soIcones || maisAberto || g.items.some((item) => isActive(item.url));
           return (
             <SidebarGroup key={g.label}>
               {g.recolhido ? (
