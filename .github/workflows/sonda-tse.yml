@@ -1,0 +1,14 @@
+name: sonda TSE (temporário)
+on:
+  push:
+    branches: [claude/project-thread-s254ic]
+    paths: [".github/workflows/sonda-tse.yml", "etl/scripts/sonda_tse_2026.py"]
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - working-directory: etl
+        run: python scripts/sonda_tse_2026.py
