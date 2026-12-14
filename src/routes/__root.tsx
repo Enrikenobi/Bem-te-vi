@@ -10,6 +10,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -153,6 +154,8 @@ function RootShell({ children }: { children: ReactNode }) {
           Pular para o conteúdo
         </a>
         {children}
+        {/* Contagem de acessos (Vercel Web Analytics): sem cookies, só conta visitas. */}
+        <Analytics />
         <Scripts />
       </body>
     </html>
