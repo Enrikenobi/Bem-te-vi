@@ -39,6 +39,38 @@ const legislaturaSchema = z.object({
   partidos: z.number().int(),
 });
 
+const pessoaCurtaSchema = z.object({
+  nome: z.string().optional(),
+  nomeUrna: z.string(),
+  partido: z.string().optional(),
+  genero: z.string().optional(),
+});
+
+const candidaturaSchema = z.object({
+  ano: z.number().int(),
+  cargo: z.string(),
+  uf: z.string(),
+  resultado: z.string(),
+});
+
+/** Quem governa de fato quando o eleito saiu (renúncia, morte, cassação). */
+const exercicioSchema = z.object({
+  origem: z.enum(["tse", "curada"]).optional(),
+  motivo: z.string(),
+  data: z.string().optional(),
+  /** true: a data é o prazo legal ("até"), não o dia exato da saída. */
+  dataPrazo: z.boolean().optional(),
+  saiu: pessoaCurtaSchema.optional(),
+  candidatura: candidaturaSchema.optional(),
+  emExercicio: pessoaCurtaSchema.extend({ papel: z.string() }).optional(),
+  viceSaiu: pessoaCurtaSchema.extend({ candidatura: candidaturaSchema }).optional(),
+  definitivo: z.boolean().optional(),
+  nota: z.string().optional(),
+  fonte: z.object({ titulo: z.string(), url: z.string() }),
+});
+
+export type Exercicio = z.infer<typeof exercicioSchema>;
+
 const governoSchema = z.object({
   eleicao: z.number().int(),
   mandato: z.string(),
@@ -46,6 +78,7 @@ const governoSchema = z.object({
     .extend({ eleicao: z.string().nullable(), suplementar: z.boolean() })
     .optional(),
   vice: pessoaSchema.optional(),
+  exercicio: exercicioSchema.optional(),
   camara: z
     .object({
       vagas: z.number().int(),

@@ -25,6 +25,13 @@ from .text import normalize_name
 
 TSE = "https://cdn.tse.jus.br/estatistica/sead/odsele"
 ANOS_ELEICAO = (2008, 2012, 2016, 2020, 2024)
+# Eleição geral seguinte à última municipal. Prefeito que se candidata a outro cargo
+# precisa renunciar seis meses antes (Constituição, art. 14, § 6º).
+ELEICAO_GERAL = 2026
+PRAZO_RENUNCIA = {2026: "2026-04-04"}  # seis meses antes de 4/10/2026
+FONTE_TSE_CANDIDATOS = "https://dadosabertos.tse.jus.br/dataset/candidatos-{ano}"
+# Trocas de prefeito sem nova eleição (morte, cassação sem suplementar etc.), uma por linha, com fonte.
+TROCAS_CSV = Path(__file__).resolve().parent.parent / "dados" / "trocas_prefeito.csv"
 ELEITO = {"ELEITO", "ELEITO POR QP", "ELEITO POR MÉDIA", "MÉDIA"}
 CARGOS = {"PREFEITO": "prefeito", "VICE-PREFEITO": "vice", "VEREADOR": "vereador"}
 
@@ -171,6 +178,8 @@ def eleitos_da_eleicao(linhas: Iterable[dict], mapa: dict[str, str]) -> dict[str
             "nome": (linha.get("NM_CANDIDATO") or "").strip(),
             "nomeUrna": (linha.get("NM_URNA_CANDIDATO") or "").strip(),
             "partido": (linha.get("SG_PARTIDO") or "").strip(),
+            "uf": (linha.get("SG_UF") or "").strip(),
+            "nascimento": nascimento.isoformat() if nascimento else None,
             "eleicao": eleicao.isoformat() if eleicao else None,
             "suplementar": "SUPLEMENTAR" in (linha.get("NM_TIPO_ELEICAO") or "").upper(),
             "genero": titulo(linha.get("DS_GENERO")),
@@ -233,6 +242,111 @@ def somar_bens(linhas: Iterable[dict]) -> dict[str, float]:
     return bens
 
 
+CARGO_GERAL = {
+    "GOVERNADOR": "governador",
+    "VICE-GOVERNADOR": "vice-governador",
+    "SENADOR": "senador",
+    "1º SUPLENTE": "1º suplente de senador",
+    "2º SUPLENTE": "2º suplente de senador",
+    "DEPUTADO FEDERAL": "deputado federal",
+    "DEPUTADO ESTADUAL": "deputado estadual",
+    "DEPUTADO DISTRITAL": "deputado distrital",
+    "PRESIDENTE": "presidente",
+    "VICE-PRESIDENTE": "vice-presidente",
+}
+PALAVRAS_LIGACAO = {"da", "de", "do", "das", "dos", "e"}
+
+
+def tokens_nome(nome: str) -> set[str]:
+    return {t for t in normalize_name(nome).split() if t not in PALAVRAS_LIGACAO}
+
+
+def resultado_geral(valor: str) -> str:
+    v = valor.upper()
+    if v.startswith("ELEITO"):
+        return "eleito"
+    if v == "SUPLENTE":
+        return "suplente"
+    if "TURNO" in v:
+        return "2º turno"
+    return "não eleito"
+
+
+def candidaturas_gerais(linhas: Iterable[dict]) -> list[dict]:
+    """Candidatos da eleição geral (um por pessoa, com o resultado do último turno).
+
+    A situação do registro vem "#NE" no arquivo; uma linha com resultado "#NULO" é candidatura
+    que não chegou à urna (indeferida, cancelada ou retirada) e fica de fora: não dá para
+    afirmar que essa pessoa deixou a prefeitura.
+    """
+    por_sq: dict[str, dict] = {}
+    for linha in linhas:
+        cargo = CARGO_GERAL.get((linha.get("DS_CARGO") or "").upper())
+        resultado = (linha.get("DS_SIT_TOT_TURNO") or "").strip()
+        if not cargo or not resultado or resultado.startswith("#"):
+            continue
+        nascimento = data_br(linha.get("DT_NASCIMENTO"))
+        if not nascimento:
+            continue
+        item = {
+            "sq": linha.get("SQ_CANDIDATO") or "",
+            "nome": (linha.get("NM_CANDIDATO") or "").strip(),
+            "nomeUrna": (linha.get("NM_URNA_CANDIDATO") or "").strip(),
+            "uf": (linha.get("SG_UF") or "").strip(),
+            "nascimento": nascimento.isoformat(),
+            "cargo": cargo,
+            "resultado": resultado_geral(resultado),
+            "turno": int(linha.get("NR_TURNO") or 1),
+        }
+        atual = por_sq.get(item["sq"])
+        if atual is None or item["turno"] >= atual["turno"]:
+            por_sq[item["sq"]] = item
+    return list(por_sq.values())
+
+
+def casar_candidatura(pessoa: dict, por_nome: dict, por_nascimento: dict) -> dict | None:
+    """A mesma pessoa na eleição geral: nome completo e data de nascimento iguais.
+
+    Sem CPF (mascarado em 2024), aceita também grafia levemente diferente quando a data de
+    nascimento e a UF batem e todos os nomes do mais curto estão no mais longo
+    ("Jurandir de Oliveira Araujo" / "Jurandir Oliveira Araujo").
+    """
+    nascimento = pessoa.get("nascimento")
+    if not nascimento:
+        return None
+    exato = por_nome.get((normalize_name(pessoa.get("nome") or ""), nascimento))
+    if exato:
+        return exato
+    meus = tokens_nome(pessoa.get("nome") or "")
+    if len(meus) < 2:
+        return None
+    for outro in por_nascimento.get((pessoa.get("uf") or "", nascimento), []):
+        deles = tokens_nome(outro["nome"])
+        curto, longo = sorted((meus, deles), key=len)
+        if len(curto) >= 2 and curto <= longo:
+            return outro
+    return None
+
+
+def marcar_candidaturas(eleitos: dict[str, list[dict]], candidatos: list[dict], ano: int) -> int:
+    """Anota em prefeito e vice eleitos a candidatura na eleição geral. Devolve quantos prefeitos."""
+    por_nome: dict = {}
+    por_nascimento: dict = {}
+    for c in candidatos:
+        por_nome.setdefault((normalize_name(c["nome"]), c["nascimento"]), c)
+        por_nascimento.setdefault((c["uf"], c["nascimento"]), []).append(c)
+    prefeitos = 0
+    for pessoas in eleitos.values():
+        for p in pessoas:
+            if p["cargo"] not in ("prefeito", "vice"):
+                continue
+            c = casar_candidatura(p, por_nome, por_nascimento)
+            if c:
+                p["candidatura"] = {"ano": ano, "cargo": c["cargo"], "uf": c["uf"], "resultado": c["resultado"]}
+                prefeitos += p["cargo"] == "prefeito"
+    return prefeitos
+
+
 def build_tse(anos: Iterable[int] = ANOS_ELEICAO) -> dict:
     mapa = carregar_mapa_tse_ibge()
     print(f"TSE→IBGE: {len(mapa)} municípios", flush=True)
@@ -243,13 +357,23 @@ def build_tse(anos: Iterable[int] = ANOS_ELEICAO) -> dict:
         print(f"{ano}: {total} eleitos em {len(eleicoes[ano])} municípios", flush=True)
 
     ultimo = max(eleicoes)
+    try:
+        candidatos = candidaturas_gerais(csvs_do_zip(baixar_zip(f"consulta_cand/consulta_cand_{ELEICAO_GERAL}.zip")))
+        n = marcar_candidaturas(eleicoes[ultimo], candidatos, ELEICAO_GERAL)
+        print(f"{ELEICAO_GERAL}: {len(candidatos)} candidatos; {n} prefeitos eleitos em {ultimo} se candidataram", flush=True)
+    except Exception as erro:  # arquivo ainda não publicado: segue sem as renúncias
+        print(f"{ELEICAO_GERAL}: candidatos indisponíveis ({erro})", flush=True)
+    for pessoas in eleicoes[ultimo].values():
+        for p in pessoas:
+            p.pop("nascimento", None)
+            p.pop("uf", None)
     # Das eleições antigas só fica o que entra no histórico e na renovação da câmara.
     for ano, municipios in eleicoes.items():
         if ano == ultimo:
             continue
         for pessoas in municipios.values():
             for p in pessoas:
-                for campo in ("instrucao", "ocupacao", "cor", "idade", "situacao"):
+                for campo in ("instrucao", "ocupacao", "cor", "idade", "situacao", "uf", "nascimento"):
                     p.pop(campo, None)
     votacao = baixar_zip(f"votacao_candidato_munzona/votacao_candidato_munzona_{ultimo}.zip")
     votos = somar_votos(csvs_do_zip(votacao))
@@ -331,6 +455,94 @@ def mandato(ano: int) -> str:
     return f"{ano + 1}–{ano + 4}"
 
 
+def pessoa_curta(p: dict) -> dict:
+    out = {k: p[k] for k in ("nome", "nomeUrna", "partido", "genero") if p.get(k)}
+    return out
+
+
+def saida_por_candidatura(prefeito: dict, vice: dict | None) -> dict | None:
+    """Prefeito eleito que se candidatou na eleição geral: renunciou até o prazo legal.
+
+    Quem assume é o vice, a não ser que ele também tenha sido candidato (aí também precisou
+    sair, e quem governa não está em nenhuma base nacional)."""
+    c = prefeito.get("candidatura")
+    if not c:
+        return None
+    ano = c["ano"]
+    out = {
+        "origem": "tse",
+        "motivo": "renuncia-eleicao",
+        "data": PRAZO_RENUNCIA.get(ano, f"{ano}-04-04"),
+        "dataPrazo": True,
+        "saiu": pessoa_curta(prefeito),
+        "candidatura": c,
+        "definitivo": True,
+        "fonte": {
+            "titulo": f"TSE, candidaturas de {ano} (registro de {prefeito.get('nomeUrna') or prefeito.get('nome')})",
+            "url": FONTE_TSE_CANDIDATOS.format(ano=ano),
+        },
+    }
+    if vice and not vice.get("candidatura"):
+        out["emExercicio"] = {**pessoa_curta(vice), "papel": "vice"}
+    elif vice:
+        out["viceSaiu"] = {**pessoa_curta(vice), "candidatura": vice["candidatura"]}
+    return out
+
+
+def ler_trocas(caminho: Path = TROCAS_CSV) -> dict[str, list[dict]]:
+    """Trocas curadas (uma linha por troca, sempre com fonte), por código IBGE."""
+    if not caminho.exists():
+        return {}
+    trocas: dict[str, list[dict]] = {}
+    with caminho.open(encoding="utf-8", newline="") as handle:
+        for linha in csv.DictReader(line for line in handle if not line.startswith("#")):
+            codigo = (linha.get("codigo_ibge") or "").strip()
+            url = (linha.get("fonte_url") or "").strip()
+            if not codigo or not url.startswith("https://"):
+                raise ValueError(f"Troca sem código IBGE ou sem fonte https: {linha}")
+            trocas.setdefault(codigo, []).append({k: (v or "").strip() for k, v in linha.items()})
+    for lista in trocas.values():
+        lista.sort(key=lambda t: t.get("data") or "")
+    return trocas
+
+
+def aplicar_troca(governo: dict, troca: dict) -> dict:
+    """Troca curada: vale sobre a do TSE quando é igual ou mais recente."""
+    atual = governo.get("exercicio")
+    if atual and (atual.get("data") or "") > (troca.get("data") or ""):
+        return governo
+    prefeito = governo.get("prefeito") or {}
+    vice = governo.get("vice") or {}
+    papel = troca.get("assumiu_papel") or "outro"
+    if papel == "vice" and vice:
+        em_exercicio = {**pessoa_curta(vice), "papel": "vice"}
+    elif troca.get("assumiu_nome"):
+        em_exercicio = {"nomeUrna": troca["assumiu_nome"], "papel": papel}
+        if troca.get("assumiu_partido"):
+            em_exercicio["partido"] = troca["assumiu_partido"]
+    else:
+        em_exercicio = None
+    # Quem saiu: o eleito, ou quem governava antes desta troca (reaplicar a mesma troca não muda nada).
+    if atual and atual.get("origem") == "curada" and atual.get("data") == troca.get("data"):
+        saiu = atual.get("saiu")
+    else:
+        saiu = (atual or {}).get("emExercicio")
+    out = {
+        "origem": "curada",
+        "motivo": troca.get("motivo") or "outro",
+        "data": troca.get("data") or None,
+        "dataPrazo": False,
+        "saiu": pessoa_curta(saiu or prefeito) if (saiu or prefeito) else None,
+        "definitivo": (troca.get("definitivo") or "sim").lower() == "sim",
+        "fonte": {"titulo": troca.get("fonte_titulo") or troca["fonte_url"], "url": troca["fonte_url"]},
+    }
+    if troca.get("nota"):
+        out["nota"] = troca["nota"]
+    if em_exercicio:
+        out["emExercicio"] = em_exercicio
+    return {**governo, "exercicio": {k: v for k, v in out.items() if v is not None}}
+
+
 def quem_governa(ibge: str, eleicoes: dict[int, dict[str, list[dict]]]) -> dict | None:
     anos = sorted(eleicoes)
     if not anos:
@@ -394,6 +606,9 @@ def quem_governa(ibge: str, eleicoes: dict[int, dict[str, list[dict]]]) -> dict 
         }
         if vice:
             out["vice"] = pessoa_publica(vice)
+        saida = saida_por_candidatura(prefeito, vice)
+        if saida:
+            out["exercicio"] = saida
     if vereadores:
         out["camara"] = {
             **composicao(vereadores),
@@ -563,7 +778,14 @@ def corrigir_pct_pessoal(
     return rgf
 
 
-def build_politica(data_dir: Path, tse: dict | None, camaras: list[dict], *, anterior_dir: Path | None = None) -> tuple[dict, dict[str, dict]]:
+def build_politica(
+    data_dir: Path,
+    tse: dict | None,
+    camaras: list[dict],
+    *,
+    anterior_dir: Path | None = None,
+    trocas: dict[str, list[dict]] | None = None,
+) -> tuple[dict, dict[str, dict]]:
     indice = read_json(data_dir / "indice.json")
     colunas = indice["colunas"]["municipio"]
     idx = {c: i for i, c in enumerate(colunas)}
@@ -582,6 +804,9 @@ def build_politica(data_dir: Path, tse: dict | None, camaras: list[dict], *, ant
         if anterior_dir and (anterior_dir / f"{codigo}.json").exists():
             anterior = read_json(anterior_dir / f"{codigo}.json")
         governo = quem_governa(codigo, eleicoes) if eleicoes else (anterior or {}).get("governo")
+        if governo and governo.get("prefeito"):
+            for troca in (trocas or {}).get(codigo, []):
+                governo = aplicar_troca(governo, troca)
         detalhe_path = data_dir / "municipios" / f"{codigo}.json"
         detalhe = read_json(detalhe_path) if detalhe_path.exists() else {}
         serie = custo_camara(detalhe, populacao, vagas_por_exercicio(governo))
@@ -768,7 +993,9 @@ def main(argv: list[str] | None = None) -> int:
         tse = read_json(Path(args.tse)) if args.tse and Path(args.tse).exists() else None
         camaras = [read_json(Path(p)) for p in args.camaras if Path(p).exists()]
         out_dir = Path(args.out_dir)
-        resumo, arquivos = build_politica(Path(args.data_dir), tse, camaras, anterior_dir=out_dir / "municipios")
+        resumo, arquivos = build_politica(
+            Path(args.data_dir), tse, camaras, anterior_dir=out_dir / "municipios", trocas=ler_trocas()
+        )
         com_governo = sum(1 for a in arquivos.values() if a.get("governo"))
         if com_governo < args.minimo:
             raise SystemExit(f"Só {com_governo} municípios com eleitos (mínimo {args.minimo}); nada publicado.")
