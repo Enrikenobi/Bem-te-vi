@@ -90,6 +90,130 @@ class QuemGovernaTest(unittest.TestCase):
         self.assertIsNone(g["legislaturas"][0]["renovacaoPct"])
 
 
+def geral(sq, nome, nasc, cargo="GOVERNADOR", sit="NÃO ELEITO", uf="AM", turno="1"):
+    return {"SQ_CANDIDATO": sq, "NM_CANDIDATO": nome, "NM_URNA_CANDIDATO": nome.split()[0], "DT_NASCIMENTO": nasc,
+            "DS_CARGO": cargo, "DS_SIT_TOT_TURNO": sit, "SG_UF": uf, "NR_TURNO": turno}
+
+
+class RenunciaParaEleicaoTest(unittest.TestCase):
+    def eleitos(self):
+        return {"1302603": [
+            {**pessoa("DAVID ANTONIO ABISAI PEREIRA DE ALMEIDA", "prefeito", genero="Masculino"),
+             "uf": "AM", "nascimento": "1969-02-08", "nomeUrna": "DAVID ALMEIDA"},
+            {**pessoa("RENATO FROTA MAGALHAES", "vice", genero="Masculino"), "uf": "AM", "nascimento": "1988-01-01",
+             "nomeUrna": "RENATO JUNIOR"},
+        ]}
+
+    def test_candidaturas_ficam_com_ultimo_turno_e_sem_as_que_nao_foram_a_urna(self):
+        linhas = [
+            geral("9", "OMAR JOSE ABDELAZIZ", "13/08/1958", sit="2º TURNO"),
+            geral("9", "OMAR JOSE ABDELAZIZ", "13/08/1958", sit="ELEITO", turno="2"),
+            geral("8", "FULANO DE TAL", "01/01/1970", cargo="DEPUTADO ESTADUAL", sit="#NULO"),
+            geral("7", "CICLANO", "01/01/1970", cargo="DEPUTADO ESTADUAL", sit="ELEITO POR QP"),
+        ]
+        out = {c["sq"]: c for c in politica.candidaturas_gerais(linhas)}
+        self.assertEqual(set(out), {"9", "7"})
+        self.assertEqual(out["9"]["resultado"], "eleito")
+        self.assertEqual(out["7"]["resultado"], "eleito")
+
+    def test_prefeito_candidato_sai_e_vice_assume(self):
+        eleitos = self.eleitos()
+        candidatos = politica.candidaturas_gerais([geral("1", "DAVID ANTÔNIO ABISAI PEREIRA DE ALMEIDA", "08/02/1969")])
+        self.assertEqual(politica.marcar_candidaturas(eleitos, candidatos, 2026), 1)
+        g = politica.quem_governa("1302603", {2024: eleitos})
+        ex = g["exercicio"]
+        self.assertEqual(ex["motivo"], "renuncia-eleicao")
+        self.assertEqual(ex["data"], "2026-04-04")
+        self.assertTrue(ex["dataPrazo"])
+        self.assertEqual(ex["saiu"]["nomeUrna"], "DAVID ALMEIDA")
+        self.assertEqual(ex["candidatura"], {"ano": 2026, "cargo": "governador", "uf": "AM", "resultado": "não eleito"})
+        self.assertEqual(ex["emExercicio"]["nomeUrna"], "RENATO JUNIOR")
+        self.assertEqual(ex["emExercicio"]["papel"], "vice")
+        self.assertEqual(g["prefeito"]["nomeUrna"], "DAVID ALMEIDA")  # o eleito continua registrado
+
+    def test_homonimo_com_outra_data_de_nascimento_nao_casa(self):
+        eleitos = self.eleitos()
+        candidatos = politica.candidaturas_gerais([geral("1", "DAVID ANTONIO ABISAI PEREIRA DE ALMEIDA", "09/02/1969")])
+        self.assertEqual(politica.marcar_candidaturas(eleitos, candidatos, 2026), 0)
+        self.assertNotIn("exercicio", politica.quem_governa("1302603", {2024: eleitos}))
+
+    def test_grafia_diferente_casa_so_com_nomes_contidos(self):
+        eleitos = {"1": [{**pessoa("JURANDIR DE OLIVEIRA ARAUJO", "prefeito"), "uf": "RO", "nascimento": "1970-01-01"}],
+                   "2": [{**pessoa("LUCAS DA SILVA MENDES", "prefeito"), "uf": "MG", "nascimento": "1970-01-01"}]}
+        candidatos = politica.candidaturas_gerais([
+            geral("1", "JURANDIR OLIVEIRA ARAUJO", "01/01/1970", uf="RO", cargo="DEPUTADO ESTADUAL"),
+            geral("2", "MARCELO CACIANO DA SILVA", "01/01/1970", uf="MG", cargo="DEPUTADO ESTADUAL"),
+        ])
+        self.assertEqual(politica.marcar_candidaturas(eleitos, candidatos, 2026), 1)
+        self.assertIn("candidatura", eleitos["1"][0])
+        self.assertNotIn("candidatura", eleitos["2"][0])
+
+    def test_vice_tambem_candidato_fica_sem_nome_em_exercicio(self):
+        eleitos = self.eleitos()
+        candidatos = politica.candidaturas_gerais([
+            geral("1", "DAVID ANTONIO ABISAI PEREIRA DE ALMEIDA", "08/02/1969"),
+            geral("2", "RENATO FROTA MAGALHAES", "01/01/1988", cargo="DEPUTADO FEDERAL", sit="SUPLENTE"),
+        ])
+        politica.marcar_candidaturas(eleitos, candidatos, 2026)
+        ex = politica.quem_governa("1302603", {2024: eleitos})["exercicio"]
+        self.assertNotIn("emExercicio", ex)
+        self.assertEqual(ex["viceSaiu"]["nomeUrna"], "RENATO JUNIOR")
+
+
+class FonteDeCandidaturasFalhaTest(unittest.TestCase):
+    def test_mantem_renuncia_publicada_se_o_prefeito_e_o_mesmo(self):
+        novo = {"prefeito": {"nome": "ANA"}}
+        anterior = {"prefeito": {"nome": "ANA"}, "exercicio": {"origem": "tse", "motivo": "renuncia-eleicao"}}
+        self.assertEqual(politica.manter_renuncia_anterior(novo, anterior)["exercicio"]["origem"], "tse")
+        self.assertNotIn("exercicio", politica.manter_renuncia_anterior({"prefeito": {"nome": "BETO"}}, anterior))
+        curada = {**anterior, "exercicio": {"origem": "curada"}}
+        self.assertNotIn("exercicio", politica.manter_renuncia_anterior(novo, curada))
+
+
+class TrocasCuradasTest(unittest.TestCase):
+    def governo(self):
+        return politica.quem_governa("3106200", {2024: {"3106200": [
+            pessoa("FUAD NOMAN", "prefeito", partido="PSD", genero="Masculino"),
+            pessoa("ALVARO DAMIAO", "vice", partido="UNIÃO", genero="Masculino"),
+        ]}})
+
+    def troca(self, **extra):
+        base = {"codigo_ibge": "3106200", "data": "2025-03-26", "motivo": "morte", "assumiu_papel": "vice",
+                "definitivo": "sim", "fonte_titulo": "PBH", "fonte_url": "https://prefeitura.pbh.gov.br/x"}
+        return {**base, **extra}
+
+    def test_morte_vice_assume_e_reaplicar_nao_muda(self):
+        g = politica.aplicar_troca(self.governo(), self.troca())
+        self.assertEqual(g["exercicio"]["emExercicio"]["nomeUrna"], "ALVARO DAMIAO")
+        self.assertEqual(g["exercicio"]["saiu"]["nomeUrna"], "FUAD NOMAN")
+        self.assertEqual(politica.aplicar_troca(g, self.troca()), g)
+
+    def test_curada_vale_sobre_o_tse_mesmo_mais_antiga(self):
+        g = {**self.governo(), "exercicio": {"origem": "tse", "data": "2026-04-04", "emExercicio": {"nomeUrna": "X"},
+                                               "candidatura": {"ano": 2026, "cargo": "governador"}}}
+        troca = self.troca(motivo="renuncia", assumiu_papel="presidente-camara", assumiu_nome="PEDRO", definitivo="nao")
+        ex = politica.aplicar_troca(g, troca)["exercicio"]
+        self.assertEqual(ex["emExercicio"], {"nomeUrna": "PEDRO", "papel": "presidente-camara"})
+        self.assertEqual(ex["saiu"]["nomeUrna"], "FUAD NOMAN")
+        self.assertFalse(ex["definitivo"])
+        self.assertEqual(ex["candidatura"]["cargo"], "governador")
+
+    def test_curada_mais_antiga_nao_sobrepoe_curada_mais_nova(self):
+        g = politica.aplicar_troca(self.governo(), self.troca(data="2026-01-01", assumiu_papel="outro", assumiu_nome="Y"))
+        self.assertEqual(politica.aplicar_troca(g, self.troca())["exercicio"]["emExercicio"]["nomeUrna"], "Y")
+
+    def test_csv_exige_fonte(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            caminho = Path(tmp) / "t.csv"
+            caminho.write_text("# comentário\ncodigo_ibge,data,fonte_url\n1,2025-01-01,\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                politica.ler_trocas(caminho)
+
+    def test_csv_do_repositorio_e_valido(self):
+        trocas = politica.ler_trocas()
+        self.assertIn("3106200", trocas)
+
+
 class RgfLegislativoTest(unittest.TestCase):
     def item(self, inst, coluna, valor, cod="DespesaComPessoalTotal"):
         return {"anexo": "RGF-Anexo 01", "cod_conta": cod, "instituicao": inst, "coluna": coluna, "valor": valor}

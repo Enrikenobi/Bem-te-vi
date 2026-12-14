@@ -20,7 +20,14 @@ import {
 import { usePoliticaMunicipio } from "@/hooks/use-observa-data";
 import type { Governo, PoliticaMunicipio } from "@/lib/api/contracts-politica";
 import { formatDateBR, formatNum, formatReais } from "@/lib/format";
-import { alertaCamara, fraseComparacao, pct1, reaisCheio } from "@/lib/politica";
+import {
+  alertaCamara,
+  fraseComparacao,
+  fraseSaida,
+  papelEmExercicio,
+  pct1,
+  reaisCheio,
+} from "@/lib/politica";
 
 type Pessoa = NonNullable<Governo["prefeito"]>;
 
@@ -35,27 +42,33 @@ function Detalhes({ pessoa }: { pessoa: Partial<Pessoa> }) {
   return <p className="text-sm leading-relaxed text-muted-foreground">{itens.join(" · ")}</p>;
 }
 
-function PrefeitoCard({ governo }: { governo: Governo }) {
+function Eleito({ governo, saiu }: { governo: Governo; saiu: boolean }) {
   const p = governo.prefeito;
   if (!p) return null;
   return (
-    <Card className="flex flex-col gap-3 p-5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-          <UserRound aria-hidden className="h-4 w-4 text-primary" />
-          {p.genero?.toLowerCase().startsWith("femin") ? "Prefeita" : "Prefeito"} ({governo.mandato}
-          )
+        <div>
+          {saiu && (
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Eleito em {governo.eleicao}
+            </p>
+          )}
+          <p
+            className={
+              saiu ? "text-base font-semibold leading-tight" : "text-xl font-semibold leading-tight"
+            }
+          >
+            {p.nomeUrna}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {p.nome} · <span className="font-medium text-foreground">{p.partido}</span>
+          </p>
         </div>
         <div className="flex flex-wrap justify-end gap-1.5">
           {p.suplementar && <Badge variant="outline">Eleição suplementar</Badge>}
           {p.reeleito && <Badge variant="secondary">Reeleito</Badge>}
         </div>
-      </div>
-      <div>
-        <p className="text-xl font-semibold leading-tight">{p.nomeUrna}</p>
-        <p className="text-sm text-muted-foreground">
-          {p.nome} · <span className="font-medium text-foreground">{p.partido}</span>
-        </p>
       </div>
       {p.votos != null && (
         <p className="text-sm">
@@ -66,17 +79,94 @@ function PrefeitoCard({ governo }: { governo: Governo }) {
           )}
         </p>
       )}
-      <Detalhes pessoa={p} />
-      <p className="text-xs text-muted-foreground">
-        Se o eleito morrer, renunciar ou for cassado e o vice assumir, o TSE não registra a troca:
-        confira no site da prefeitura.
-      </p>
-      {governo.vice && (
-        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-          Vice: <span className="font-medium text-foreground">{governo.vice.nomeUrna}</span> (
-          {governo.vice.partido})
+      {!saiu && <Detalhes pessoa={p} />}
+    </div>
+  );
+}
+
+function PrefeitoCard({ governo }: { governo: Governo }) {
+  const p = governo.prefeito;
+  if (!p) return null;
+  const ex = governo.exercicio;
+  const atual = ex?.emExercicio;
+  const feminino = (g?: string) => !!g?.toLowerCase().startsWith("femin");
+  const papel = atual
+    ? papelEmExercicio(atual.papel, governo.eleicao, feminino(atual.genero))
+    : null;
+
+  if (!ex) {
+    return (
+      <Card className="flex flex-col gap-3 p-5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+          <UserRound aria-hidden className="h-4 w-4 text-primary" />
+          {feminino(p.genero) ? "Prefeita eleita" : "Prefeito eleito"} ({governo.mandato})
+        </div>
+        <Eleito governo={governo} saiu={false} />
+        <p className="text-xs text-muted-foreground">
+          Nenhuma troca registrada nas nossas fontes (candidaturas de 2026 no TSE e lista de mortes
+          e cassações com fonte). Se souber de uma, avise pelo GitHub.
+        </p>
+        {governo.vice && (
+          <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+            Vice: <span className="font-medium text-foreground">{governo.vice.nomeUrna}</span> (
+            {governo.vice.partido})
+          </p>
+        )}
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+          <UserRound aria-hidden className="h-4 w-4 text-primary" />
+          {atual
+            ? `${feminino(atual.genero) ? "Prefeita" : "Prefeito"} em exercício`
+            : "Prefeito em exercício"}
+        </div>
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <Badge>Em exercício</Badge>
+          {ex.definitivo === false && <Badge variant="outline">Interino</Badge>}
+        </div>
+      </div>
+      {atual ? (
+        <div>
+          <p className="text-xl font-semibold leading-tight">{atual.nomeUrna}</p>
+          <p className="text-sm text-muted-foreground">
+            {[atual.nome && atual.nome !== atual.nomeUrna ? atual.nome : null, atual.partido]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {papel && <p className="text-sm text-muted-foreground">{papel}</p>}
+        </div>
+      ) : (
+        <p className="text-sm">
+          O nome de quem governa agora não está em nenhuma base oficial nacional
+          {ex.viceSaiu &&
+            `: o vice, ${ex.viceSaiu.nomeUrna}, também disputou a eleição de ${ex.viceSaiu.candidatura.ano}`}
+          . Confira no site da prefeitura ou da câmara.
         </p>
       )}
+      <p className="text-sm">{fraseSaida(ex)}</p>
+      {ex.nota && <p className="text-xs text-muted-foreground">{ex.nota}</p>}
+      <div className="border-t border-border pt-3">
+        <Eleito governo={governo} saiu />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Fonte da troca:{" "}
+        <a
+          href={ex.fonte.url}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          {ex.fonte.titulo}
+        </a>
+        {ex.dataPrazo &&
+          ". O TSE não informa o dia exato da renúncia, só que ela é obrigatória até essa data"}
+        .
+      </p>
     </Card>
   );
 }
@@ -179,6 +269,21 @@ function Historico({ governo }: { governo: Governo }) {
     <Card className="p-5">
       <h3 className="mb-3 text-base font-semibold">Quem governou desde 2009</h3>
       <ol className="flex flex-col">
+        {governo.exercicio?.emExercicio && (
+          <li className="grid gap-0.5 border-b border-border py-2.5 sm:grid-cols-[110px_1fr_auto] sm:items-baseline sm:gap-3">
+            <span className="font-numeric text-sm text-muted-foreground">
+              {governo.exercicio.data
+                ? `desde ${governo.exercicio.data.slice(5, 7)}/${governo.exercicio.data.slice(0, 4)}`
+                : "agora"}
+            </span>
+            <span className="text-sm">
+              <span className="font-medium">{governo.exercicio.emExercicio.nomeUrna}</span>
+              {governo.exercicio.emExercicio.partido &&
+                ` (${governo.exercicio.emExercicio.partido})`}
+              <span className="text-muted-foreground"> · em exercício</span>
+            </span>
+          </li>
+        )}
         {governo.prefeitos.map((p) => {
           const leg = legislaturas.get(p.mandato);
           return (
@@ -207,8 +312,9 @@ function Historico({ governo }: { governo: Governo }) {
         })}
       </ol>
       <p className="mt-3 text-xs text-muted-foreground">
-        Fonte: TSE, eleições municipais de 2008 a 2024 e suplementares. Cassações sem nova eleição
-        (quando o vice ou o presidente da câmara assume) não aparecem nesses arquivos.
+        Fonte: TSE, eleições municipais de 2008 a 2024 e suplementares. Quem assumiu no meio do
+        mandato aparece quando sabemos por fonte verificável: renúncia para disputar a eleição de
+        2026 (TSE) ou morte e cassação registradas com fonte.
       </p>
     </Card>
   );
@@ -326,7 +432,11 @@ export function PoliticaSection({ municipioId }: { municipioId: string }) {
         <section className="flex flex-col gap-4" aria-labelledby="quem-governa">
           <SectionHeading
             title="Quem governa"
-            description={`Prefeito e vereadores eleitos em ${governo.eleicao}, segundo o TSE.`}
+            description={
+              governo.exercicio
+                ? `Quem governa hoje, o prefeito e os vereadores eleitos em ${governo.eleicao} (TSE).`
+                : `Prefeito e vereadores eleitos em ${governo.eleicao}, segundo o TSE.`
+            }
           />
           <div className="grid gap-4 lg:grid-cols-2">
             <PrefeitoCard governo={governo} />

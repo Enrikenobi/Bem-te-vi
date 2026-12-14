@@ -184,7 +184,7 @@ const fontesUsadas = [
   },
   {
     nome: "TSE",
-    oque: "Prefeitos e vereadores eleitos, votos e bens declarados",
+    oque: "Prefeitos e vereadores eleitos, votos e bens declarados; prefeitos que se candidataram em 2026 (e por isso renunciaram até 4/4/2026). Mortes e cassações sem nova eleição entram por uma lista com fonte",
     quando: "Mensal (dia 12)",
   },
   {

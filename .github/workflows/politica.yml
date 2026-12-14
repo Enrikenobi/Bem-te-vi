@@ -5,11 +5,18 @@ name: ETL prefeitos, vereadores e câmaras
 # Depende de public/data/v2/indice.json e municipios/*.json, gerados pelo etl.yml.
 #
 # Etapas: tse (um job) e camara (um job por UF) -> publicar (junta e faz o commit).
+# Trocas de prefeito: renúncias para a eleição de 2026 saem do TSE; mortes e cassações sem
+# nova eleição vêm de etl/dados/trocas_prefeito.csv (uma linha por troca, com fonte).
 on:
   schedule:
     # Dia 12 de cada mês, depois do ETL principal (dia 10).
     - cron: "0 9 12 * *"
   workflow_dispatch:
+    inputs:
+      pular_camaras:
+        description: "Só TSE e trocas de prefeito (mantém o RGF das câmaras já publicado)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -51,6 +58,7 @@ jobs:
 
   camara:
     needs: tse
+    if: ${{ !inputs.pular_camaras }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:

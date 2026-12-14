@@ -102,3 +102,15 @@ regras analíticas sobre os dados reais.
 - Exercícios de DCA guardados por versões antigas do ETL (sem `fontes`) são rebuscados uma vez.
 - Brasília fica de fora porque o DF presta contas ao SICONFI como estado.
 - O FPM mensal casa o município por nome + UF (o CSV do Tesouro não tem código IBGE); grafias diferentes aparecem como aviso no log e ficam fora da soma nacional.
+
+### Prefeito em exercício
+
+O TSE só registra quem foi eleito. Para mostrar quem governa de fato, `politica.py`:
+
+- casa os prefeitos e vices eleitos em 2024 com os candidatos da eleição geral de 2026
+  (`consulta_cand_2026.zip`) por nome completo e data de nascimento. Prefeito candidato a outro cargo
+  precisa renunciar seis meses antes (CF, art. 14, § 6º), até 4/4/2026; o vice assume. Se o vice também
+  foi candidato, o site não dá nome a quem governa;
+- aplica `etl/dados/trocas_prefeito.csv`: mortes, cassações sem eleição suplementar e afastamentos,
+  uma linha por troca, sempre com fonte (`fonte_url` https obrigatório). Essa lista vale sobre a dedução
+  do TSE. Eleições suplementares já vêm no `consulta_cand_2024.zip`.
