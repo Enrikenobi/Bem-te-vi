@@ -357,11 +357,13 @@ def build_tse(anos: Iterable[int] = ANOS_ELEICAO) -> dict:
         print(f"{ano}: {total} eleitos em {len(eleicoes[ano])} municípios", flush=True)
 
     ultimo = max(eleicoes)
+    candidaturas_ok = False
     try:
         candidatos = candidaturas_gerais(csvs_do_zip(baixar_zip(f"consulta_cand/consulta_cand_{ELEICAO_GERAL}.zip")))
         n = marcar_candidaturas(eleicoes[ultimo], candidatos, ELEICAO_GERAL)
+        candidaturas_ok = bool(candidatos)
         print(f"{ELEICAO_GERAL}: {len(candidatos)} candidatos; {n} prefeitos eleitos em {ultimo} se candidataram", flush=True)
-    except Exception as erro:  # arquivo ainda não publicado: segue sem as renúncias
+    except Exception as erro:  # falha na fonte: o publicar mantém as renúncias já publicadas
         print(f"{ELEICAO_GERAL}: candidatos indisponíveis ({erro})", flush=True)
     for pessoas in eleicoes[ultimo].values():
         for p in pessoas:
@@ -398,6 +400,7 @@ def build_tse(anos: Iterable[int] = ANOS_ELEICAO) -> dict:
     return {
         "geradoEm": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "anos": sorted(eleicoes),
+        "candidaturasGerais": {"ano": ELEICAO_GERAL, "ok": candidaturas_ok},
         "eleicoes": {str(ano): dados for ano, dados in eleicoes.items()},
     }
 
@@ -504,6 +507,17 @@ def ler_trocas(caminho: Path = TROCAS_CSV) -> dict[str, list[dict]]:
     for lista in trocas.values():
         lista.sort(key=lambda t: t.get("data") or "")
     return trocas
+
+
+def manter_renuncia_anterior(governo: dict | None, anterior: dict | None) -> dict | None:
+    """Sem o arquivo de candidaturas nesta rodada, a renúncia já publicada continua valendo
+    (desde que o prefeito eleito seja o mesmo)."""
+    ex = (anterior or {}).get("exercicio")
+    if not governo or not ex or ex.get("origem") != "tse" or governo.get("exercicio"):
+        return governo
+    if ((anterior.get("prefeito") or {}).get("nome")) != ((governo.get("prefeito") or {}).get("nome")):
+        return governo
+    return {**governo, "exercicio": ex}
 
 
 def aplicar_troca(governo: dict, troca: dict) -> dict:
@@ -791,6 +805,7 @@ def build_politica(
     for parte in camaras:
         rgf_leg.update(parte.get("rgf") or {})
     eleicoes = {int(ano): dados for ano, dados in (tse or {}).get("eleicoes", {}).items()}
+    candidaturas_ok = bool(((tse or {}).get("candidaturasGerais") or {}).get("ok"))
     hoje = date.today().isoformat()
 
     arquivos: dict[str, dict] = {}
@@ -802,6 +817,8 @@ def build_politica(
         if anterior_dir and (anterior_dir / f"{codigo}.json").exists():
             anterior = read_json(anterior_dir / f"{codigo}.json")
         governo = quem_governa(codigo, eleicoes) if eleicoes else (anterior or {}).get("governo")
+        if eleicoes and not candidaturas_ok:
+            governo = manter_renuncia_anterior(governo, (anterior or {}).get("governo"))
         if governo and governo.get("prefeito"):
             for troca in (trocas or {}).get(codigo, []):
                 governo = aplicar_troca(governo, troca)

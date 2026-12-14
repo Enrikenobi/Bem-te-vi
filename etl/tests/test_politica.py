@@ -160,6 +160,16 @@ class RenunciaParaEleicaoTest(unittest.TestCase):
         self.assertEqual(ex["viceSaiu"]["nomeUrna"], "RENATO JUNIOR")
 
 
+class FonteDeCandidaturasFalhaTest(unittest.TestCase):
+    def test_mantem_renuncia_publicada_se_o_prefeito_e_o_mesmo(self):
+        novo = {"prefeito": {"nome": "ANA"}}
+        anterior = {"prefeito": {"nome": "ANA"}, "exercicio": {"origem": "tse", "motivo": "renuncia-eleicao"}}
+        self.assertEqual(politica.manter_renuncia_anterior(novo, anterior)["exercicio"]["origem"], "tse")
+        self.assertNotIn("exercicio", politica.manter_renuncia_anterior({"prefeito": {"nome": "BETO"}}, anterior))
+        curada = {**anterior, "exercicio": {"origem": "curada"}}
+        self.assertNotIn("exercicio", politica.manter_renuncia_anterior(novo, curada))
+
+
 class TrocasCuradasTest(unittest.TestCase):
     def governo(self):
         return politica.quem_governa("3106200", {2024: {"3106200": [
