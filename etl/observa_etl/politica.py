@@ -507,9 +507,9 @@ def ler_trocas(caminho: Path = TROCAS_CSV) -> dict[str, list[dict]]:
 
 
 def aplicar_troca(governo: dict, troca: dict) -> dict:
-    """Troca curada: vale sobre a do TSE quando é igual ou mais recente."""
+    """Troca curada (verificada com fonte). Vale sobre a deduzida do TSE; entre curadas, vale a mais recente."""
     atual = governo.get("exercicio")
-    if atual and (atual.get("data") or "") > (troca.get("data") or ""):
+    if atual and atual.get("origem") == "curada" and (atual.get("data") or "") > (troca.get("data") or ""):
         return governo
     prefeito = governo.get("prefeito") or {}
     vice = governo.get("vice") or {}
@@ -522,20 +522,18 @@ def aplicar_troca(governo: dict, troca: dict) -> dict:
             em_exercicio["partido"] = troca["assumiu_partido"]
     else:
         em_exercicio = None
-    # Quem saiu: o eleito, ou quem governava antes desta troca (reaplicar a mesma troca não muda nada).
-    if atual and atual.get("origem") == "curada" and atual.get("data") == troca.get("data"):
-        saiu = atual.get("saiu")
-    else:
-        saiu = (atual or {}).get("emExercicio")
+    saiu = {"nomeUrna": troca["saiu_nome"]} if troca.get("saiu_nome") else pessoa_curta(prefeito)
     out = {
         "origem": "curada",
         "motivo": troca.get("motivo") or "outro",
         "data": troca.get("data") or None,
         "dataPrazo": False,
-        "saiu": pessoa_curta(saiu or prefeito) if (saiu or prefeito) else None,
+        "saiu": saiu or None,
         "definitivo": (troca.get("definitivo") or "sim").lower() == "sim",
         "fonte": {"titulo": troca.get("fonte_titulo") or troca["fonte_url"], "url": troca["fonte_url"]},
     }
+    if atual and atual.get("candidatura") and not troca.get("saiu_nome"):
+        out["candidatura"] = atual["candidatura"]
     if troca.get("nota"):
         out["nota"] = troca["nota"]
     if em_exercicio:

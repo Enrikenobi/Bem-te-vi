@@ -65,6 +65,15 @@ function dataBR(iso: string) {
 
 /** Por que o eleito não governa mais, numa frase. */
 export function fraseSaida(ex: Exercicio) {
+  const base = motivoSaida(ex);
+  const c = ex.candidatura;
+  if (ex.motivo === "renuncia-eleicao" || !c) return base;
+  const cargo = c.uf && c.uf !== "BR" ? `${c.cargo} (${c.uf})` : c.cargo;
+  const resultado = RESULTADO[c.resultado] ?? "";
+  return `${base} Depois disputou ${cargo} em ${c.ano}${resultado ? ` ${resultado}` : ""}.`;
+}
+
+function motivoSaida(ex: Exercicio) {
   const quem = ex.saiu?.nomeUrna ?? "O prefeito eleito";
   const quando = ex.data ? (ex.dataPrazo ? `até ${dataBR(ex.data)}` : `em ${dataBR(ex.data)}`) : "";
   switch (ex.motivo) {

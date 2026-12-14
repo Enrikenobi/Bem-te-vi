@@ -2,6 +2,8 @@
 # Uma linha por troca, sempre com fonte oficial ou jornalística verificável. Nunca estimar.
 # motivo: morte | cassacao | renuncia | afastamento. assumiu_papel: vice | presidente-camara | outro.
 # Com assumiu_papel=vice, nome e partido vêm do vice eleito no TSE. definitivo: sim | nao (interino).
+# Vale sobre a renúncia deduzida do TSE. saiu_nome (opcional): quem saiu, se não for o prefeito eleito.
 # As renúncias para disputar a eleição de 2026 saem sozinhas do TSE (candidaturas de 2026).
-codigo_ibge,municipio,data,motivo,assumiu_papel,assumiu_nome,assumiu_partido,definitivo,fonte_titulo,fonte_url,nota
-3106200,Belo Horizonte (MG),2025-03-26,morte,vice,,,sim,"Prefeitura de Belo Horizonte: Álvaro Damião toma posse como 51º prefeito",https://prefeitura.pbh.gov.br/noticias/alvaro-damiao-toma-posse-na-camara-municipal-como-51o-prefeito-de-belo-horizonte,"Fuad Noman morreu em 26/3/2025; Damião, vice, já governava interinamente desde janeiro e tomou posse em 3/4/2025."
+codigo_ibge,municipio,data,motivo,assumiu_papel,assumiu_nome,assumiu_partido,definitivo,fonte_titulo,fonte_url,nota,saiu_nome
+3106200,Belo Horizonte (MG),2025-03-26,morte,vice,,,sim,"Prefeitura de Belo Horizonte: Álvaro Damião toma posse como 51º prefeito",https://prefeitura.pbh.gov.br/noticias/alvaro-damiao-toma-posse-na-camara-municipal-como-51o-prefeito-de-belo-horizonte,"Damião, vice, já governava interinamente desde janeiro e tomou posse em 3/4/2025."
+1600303,Macapá (AP),2026-03-05,renuncia,presidente-camara,PEDRO DALUA,UNIÃO,nao,"Congresso em Foco: Dr. Furlan renuncia à Prefeitura de Macapá após afastamento judicial",https://www.congressoemfoco.com.br/noticia/117012/dr-furlan-renuncia-a-prefeitura-de-macapa-apos-afastamento-judicial,"Furlan e o vice, Mario Neto, foram afastados pelo STF em 4/3/2026; Furlan renunciou no dia seguinte. O vice segue afastado e o presidente da Câmara governa como interino."

@@ -178,9 +178,19 @@ class TrocasCuradasTest(unittest.TestCase):
         self.assertEqual(g["exercicio"]["saiu"]["nomeUrna"], "FUAD NOMAN")
         self.assertEqual(politica.aplicar_troca(g, self.troca()), g)
 
-    def test_troca_mais_antiga_nao_sobrepoe_a_do_tse(self):
-        g = {**self.governo(), "exercicio": {"origem": "tse", "data": "2026-04-04", "emExercicio": {"nomeUrna": "X"}}}
-        self.assertEqual(politica.aplicar_troca(g, self.troca())["exercicio"]["emExercicio"]["nomeUrna"], "X")
+    def test_curada_vale_sobre_o_tse_mesmo_mais_antiga(self):
+        g = {**self.governo(), "exercicio": {"origem": "tse", "data": "2026-04-04", "emExercicio": {"nomeUrna": "X"},
+                                               "candidatura": {"ano": 2026, "cargo": "governador"}}}
+        troca = self.troca(motivo="renuncia", assumiu_papel="presidente-camara", assumiu_nome="PEDRO", definitivo="nao")
+        ex = politica.aplicar_troca(g, troca)["exercicio"]
+        self.assertEqual(ex["emExercicio"], {"nomeUrna": "PEDRO", "papel": "presidente-camara"})
+        self.assertEqual(ex["saiu"]["nomeUrna"], "FUAD NOMAN")
+        self.assertFalse(ex["definitivo"])
+        self.assertEqual(ex["candidatura"]["cargo"], "governador")
+
+    def test_curada_mais_antiga_nao_sobrepoe_curada_mais_nova(self):
+        g = politica.aplicar_troca(self.governo(), self.troca(data="2026-01-01", assumiu_papel="outro", assumiu_nome="Y"))
+        self.assertEqual(politica.aplicar_troca(g, self.troca())["exercicio"]["emExercicio"]["nomeUrna"], "Y")
 
     def test_csv_exige_fonte(self):
         with tempfile.TemporaryDirectory() as tmp:
