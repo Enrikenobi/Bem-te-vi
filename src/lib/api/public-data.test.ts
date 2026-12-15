@@ -9,6 +9,7 @@ import {
   emendasMunicipioSchema,
   emendasResumoSchema,
 } from "@/lib/api/contracts-emendas";
+import { cotaParlamentarSchema, cotasResumoSchema } from "@/lib/api/contracts-cotas";
 import {
   contratosNacionalSchema,
   indiceV2Schema,
@@ -59,6 +60,21 @@ describe.runIf(existsSync(`${pasta}/emendas/resumo.json`))("emendas publicadas",
         const r = schema.safeParse(ler(`emendas/${dir}/${f}`));
         expect(r.success ? [] : [f, r.error.issues.slice(0, 3)]).toEqual([]);
       }
+    }
+  });
+});
+
+describe.runIf(existsSync(`${pasta}/cotas/resumo.json`))("cota parlamentar publicada", () => {
+  it("resumo.json segue o schema", () => {
+    const r = cotasResumoSchema.safeParse(ler("cotas/resumo.json"));
+    expect(r.success ? [] : r.error.issues.slice(0, 3)).toEqual([]);
+  });
+
+  it("amostra de parlamentares segue o schema", () => {
+    const arquivos = readdirSync(`${pasta}/cotas/parlamentares`);
+    for (const f of arquivos.filter((_, i) => i % 40 === 0)) {
+      const r = cotaParlamentarSchema.safeParse(ler(`cotas/parlamentares/${f}`));
+      expect(r.success ? [] : [f, r.error.issues.slice(0, 3)]).toEqual([]);
     }
   });
 });

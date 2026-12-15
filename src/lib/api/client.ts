@@ -9,6 +9,7 @@ import {
   emendasMunicipioSchema,
   emendasResumoSchema,
 } from "@/lib/api/contracts-emendas";
+import { cotaParlamentarSchema, cotasResumoSchema } from "@/lib/api/contracts-cotas";
 import { politicaMunicipioSchema, politicaResumoSchema } from "@/lib/api/contracts-politica";
 import { fornecedoresMunicipioSchema, sinaisMunicipioSchema } from "@/lib/api/contracts-sinais";
 import { contratosNacionalSchema } from "@/lib/api/contracts-v2";
@@ -126,5 +127,16 @@ export const observaApi = {
       throw new ApiError("Código de autor inválido.", 400, null);
     }
     return emendasAutorSchema.parse(await fetchJson(`/emendas/autores/${codigo}.json`, options));
+  },
+  async getCotasResumo(options?: FetchOptions) {
+    return cotasResumoSchema.parse(await fetchJson("/cotas/resumo.json", options));
+  },
+  async getCotaParlamentar(chave: string, options?: FetchOptions) {
+    if (!/^(camara|senado)-\d+$/.test(chave)) {
+      throw new ApiError("Parlamentar inválido.", 400, null);
+    }
+    return cotaParlamentarSchema.parse(
+      await fetchJson(`/cotas/parlamentares/${chave}.json`, options),
+    );
   },
 };

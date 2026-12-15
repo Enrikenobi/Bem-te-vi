@@ -27,6 +27,8 @@ import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as ReceitasRouteImport } from './routes/receitas'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as ShowsRouteImport } from './routes/shows'
+import { Route as CotasIndexRouteImport } from './routes/cotas/index'
+import { Route as CotasChaveRouteImport } from './routes/cotas/$chave'
 import { Route as EmendasIndexRouteImport } from './routes/emendas/index'
 import { Route as EmendasCodigoRouteImport } from './routes/emendas/$codigo'
 import { Route as EstadosIndexRouteImport } from './routes/estados/index'
@@ -124,6 +126,16 @@ const ShowsRoute = ShowsRouteImport.update({
   path: '/shows',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CotasIndexRoute = CotasIndexRouteImport.update({
+  id: '/cotas/',
+  path: '/cotas/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CotasChaveRoute = CotasChaveRouteImport.update({
+  id: '/cotas/$chave',
+  path: '/cotas/$chave',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmendasIndexRoute = EmendasIndexRouteImport.update({
   id: '/emendas/',
   path: '/emendas/',
@@ -174,9 +186,11 @@ export interface FileRoutesByFullPath {
   '/receitas': typeof ReceitasRoute
   '/relatorios': typeof RelatoriosRoute
   '/shows': typeof ShowsRoute
+  '/cotas/$chave': typeof CotasChaveRoute
   '/emendas/$codigo': typeof EmendasCodigoRoute
   '/estados/$uf': typeof EstadosUfRoute
   '/municipios/$id': typeof MunicipiosIdRoute
+  '/cotas/': typeof CotasIndexRoute
   '/emendas/': typeof EmendasIndexRoute
   '/estados/': typeof EstadosIndexRoute
   '/municipios/': typeof MunicipiosIndexRoute
@@ -200,9 +214,11 @@ export interface FileRoutesByTo {
   '/receitas': typeof ReceitasRoute
   '/relatorios': typeof RelatoriosRoute
   '/shows': typeof ShowsRoute
+  '/cotas/$chave': typeof CotasChaveRoute
   '/emendas/$codigo': typeof EmendasCodigoRoute
   '/estados/$uf': typeof EstadosUfRoute
   '/municipios/$id': typeof MunicipiosIdRoute
+  '/cotas': typeof CotasIndexRoute
   '/emendas': typeof EmendasIndexRoute
   '/estados': typeof EstadosIndexRoute
   '/municipios': typeof MunicipiosIndexRoute
@@ -227,9 +243,11 @@ export interface FileRoutesById {
   '/receitas': typeof ReceitasRoute
   '/relatorios': typeof RelatoriosRoute
   '/shows': typeof ShowsRoute
+  '/cotas/$chave': typeof CotasChaveRoute
   '/emendas/$codigo': typeof EmendasCodigoRoute
   '/estados/$uf': typeof EstadosUfRoute
   '/municipios/$id': typeof MunicipiosIdRoute
+  '/cotas/': typeof CotasIndexRoute
   '/emendas/': typeof EmendasIndexRoute
   '/estados/': typeof EstadosIndexRoute
   '/municipios/': typeof MunicipiosIndexRoute
@@ -255,9 +273,11 @@ export interface FileRouteTypes {
     | '/receitas'
     | '/relatorios'
     | '/shows'
+    | '/cotas/$chave'
     | '/emendas/$codigo'
     | '/estados/$uf'
     | '/municipios/$id'
+    | '/cotas/'
     | '/emendas/'
     | '/estados/'
     | '/municipios/'
@@ -281,9 +301,11 @@ export interface FileRouteTypes {
     | '/receitas'
     | '/relatorios'
     | '/shows'
+    | '/cotas/$chave'
     | '/emendas/$codigo'
     | '/estados/$uf'
     | '/municipios/$id'
+    | '/cotas'
     | '/emendas'
     | '/estados'
     | '/municipios'
@@ -307,9 +329,11 @@ export interface FileRouteTypes {
     | '/receitas'
     | '/relatorios'
     | '/shows'
+    | '/cotas/$chave'
     | '/emendas/$codigo'
     | '/estados/$uf'
     | '/municipios/$id'
+    | '/cotas/'
     | '/emendas/'
     | '/estados/'
     | '/municipios/'
@@ -334,9 +358,11 @@ export interface RootRouteChildren {
   ReceitasRoute: typeof ReceitasRoute
   RelatoriosRoute: typeof RelatoriosRoute
   ShowsRoute: typeof ShowsRoute
+  CotasChaveRoute: typeof CotasChaveRoute
   EmendasCodigoRoute: typeof EmendasCodigoRoute
   EstadosUfRoute: typeof EstadosUfRoute
   MunicipiosIdRoute: typeof MunicipiosIdRoute
+  CotasIndexRoute: typeof CotasIndexRoute
   EmendasIndexRoute: typeof EmendasIndexRoute
   EstadosIndexRoute: typeof EstadosIndexRoute
   MunicipiosIndexRoute: typeof MunicipiosIndexRoute
@@ -470,6 +496,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShowsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cotas/': {
+      id: '/cotas/'
+      path: '/cotas'
+      fullPath: '/cotas/'
+      preLoaderRoute: typeof CotasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cotas/$chave': {
+      id: '/cotas/$chave'
+      path: '/cotas/$chave'
+      fullPath: '/cotas/$chave'
+      preLoaderRoute: typeof CotasChaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/emendas/': {
       id: '/emendas/'
       path: '/emendas'
@@ -534,9 +574,11 @@ const rootRouteChildren: RootRouteChildren = {
   ReceitasRoute: ReceitasRoute,
   RelatoriosRoute: RelatoriosRoute,
   ShowsRoute: ShowsRoute,
+  CotasChaveRoute: CotasChaveRoute,
   EmendasCodigoRoute: EmendasCodigoRoute,
   EstadosUfRoute: EstadosUfRoute,
   MunicipiosIdRoute: MunicipiosIdRoute,
+  CotasIndexRoute: CotasIndexRoute,
   EmendasIndexRoute: EmendasIndexRoute,
   EstadosIndexRoute: EstadosIndexRoute,
   MunicipiosIndexRoute: MunicipiosIndexRoute,
