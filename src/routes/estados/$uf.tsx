@@ -4,6 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { CadaCem } from "@/components/contas/cada-cem";
 import { Compartilhar } from "@/components/contas/compartilhar";
 import { EmendasLista } from "@/components/contas/emendas-lista";
+import { ParaOndeVai } from "@/components/contas/para-onde-vai";
+import { PisosCard } from "@/components/contas/pisos-card";
 import { SemaforoFiscal } from "@/components/contas/semaforo-fiscal";
 import { DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
 import { PageHeader } from "@/components/page-header";
@@ -68,6 +70,7 @@ function EstadoPage() {
   const ultimo = ultimoAnoFontes(estado.fontes);
   const luzes = semaforoEstado(estado);
   const m = estado.municipios;
+  const anoDespesas = estado.serieHistorica.at(-1)?.exercicio ?? null;
   const frases = [
     `${governoDe(estado.nome)}: ${luzes[0].frase[0].toLowerCase()}${luzes[0].frase.slice(1)}`,
     ...(ultimo ? [fraseDeFora(cadaCem(ultimo[1]), "pelo próprio estado")] : []),
@@ -97,6 +100,19 @@ function EstadoPage() {
             <h3 className="text-base font-semibold">De onde vem cada R$ 100 ({ultimo[0]})</h3>
             <CadaCem fontes={ultimo[1]} ano={ultimo[0]} ente="pelo próprio estado" />
           </Card>
+        )}
+        {anoDespesas != null && Object.keys(estado.despesasFuncao).length > 0 && (
+          <Card className="flex flex-col gap-3 p-4 sm:p-5">
+            <h3 className="text-base font-semibold">Para onde vai cada R$ 100 ({anoDespesas})</h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              ICMS, IPVA e repasses da União entram no mesmo caixa. Isto é como o governo do estado
+              gastou o caixa todo, por área.
+            </p>
+            <ParaOndeVai funcoes={estado.despesasFuncao} />
+          </Card>
+        )}
+        {anoDespesas != null && (
+          <PisosCard pisos={estado.pisos} exercicio={anoDespesas} ente="o governo do estado" />
         )}
         <Card className="flex flex-col gap-3 p-4 sm:p-5">
           <h3 className="text-base font-semibold">Receita e despesa por ano</h3>
@@ -159,6 +175,16 @@ function EstadoPage() {
               </Card>
             ))}
           </div>
+          {m.pisosComDado ? (
+            <p className="text-sm text-muted-foreground">
+              Das {formatNum(m.pisosComDado)} prefeituras com o relatório do fim do ano,{" "}
+              {formatNum(m.abaixoPisoEducacao ?? 0)} declararam menos que o mínimo de educação e{" "}
+              {formatNum(m.abaixoPisoSaude ?? 0)}, menos que o de saúde.{" "}
+              <Link to="/impostos" className="text-primary underline-offset-4 hover:underline">
+                Ver quais
+              </Link>
+            </p>
+          ) : null}
           <p className="text-sm text-muted-foreground">
             As prefeituras do estado receberam {formatReais(m.emendas * 1e6)} em emendas
             parlamentares no último ano.{" "}

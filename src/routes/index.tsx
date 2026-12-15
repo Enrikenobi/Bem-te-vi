@@ -8,6 +8,7 @@ import {
   FileSignature,
   Github,
   HandCoins,
+  Receipt,
   Landmark,
   Map,
   MessageSquareWarning,
@@ -352,6 +353,12 @@ const DESCOBERTAS: {
     icon: HandCoins,
     titulo: "Quem financia",
     pergunta: "De cada R$ 100 que a prefeitura gasta, quanto vem da União, do estado e do Fundeb?",
+  },
+  {
+    to: "/impostos",
+    icon: Receipt,
+    titulo: "Para onde vai o imposto",
+    pergunta: "Como a cidade gastou o dinheiro, e ela cumpriu o mínimo de saúde e educação?",
   },
   {
     to: "/emendas",

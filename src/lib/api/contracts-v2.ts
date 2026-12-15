@@ -115,6 +115,20 @@ export const contasMunicipioSchema = z.object({
 });
 
 export type ContasMunicipio = z.infer<typeof contasMunicipioSchema>;
+
+// Pisos da Constituição declarados no RREO do 6º bimestre (Demonstrativo Simplificado, anexo 14).
+const pisoItemSchema = z.object({
+  aplicado: z.number(),
+  minimo: z.number(),
+  valor: z.number().optional(),
+});
+export const pisosSchema = z.object({
+  ano: z.number().int(),
+  educacao: pisoItemSchema.optional(),
+  fundeb: pisoItemSchema.optional(),
+  saude: pisoItemSchema.optional(),
+});
+export type Pisos = z.infer<typeof pisosSchema>;
 export type FontesAno = z.infer<typeof fontesAnoSchema>;
 export type EmendaAno = z.infer<typeof emendaAnoSchema>;
 export type Capag = z.infer<typeof capagSchema>;
@@ -221,6 +235,7 @@ export const municipioDetalheSchema = z.object({
   shows: showsMunicipioSchema.optional(),
   saude: z.object({ mortalidadeInfantil: mortalidadeInfantilSchema }).optional(),
   contratosPncp: contratosPncpSchema.optional(),
+  pisos: pisosSchema.nullable().optional(),
 });
 
 export const estadoSchema = z.object({
@@ -242,6 +257,7 @@ export const estadoSchema = z.object({
   deficitAnos: z.number().int(),
   rgf: rgfSchema.nullable(),
   capag: capagSchema.nullable(),
+  pisos: pisosSchema.nullable().optional(),
   emendas: z.array(emendaAnoSchema),
   municipios: z
     .object({
@@ -255,6 +271,10 @@ export const estadoSchema = z.object({
       naoSustentam: z.number().int(),
       emendas: z.number(),
       populacao: z.number(),
+      pisosComDado: z.number().int().optional(),
+      abaixoPisoEducacao: z.number().int().optional(),
+      abaixoPisoSaude: z.number().int().optional(),
+      abaixoPisoFundeb: z.number().int().optional(),
     })
     .nullable(),
 });

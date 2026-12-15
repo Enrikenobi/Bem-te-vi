@@ -44,6 +44,9 @@ export type DespesaFuncao =
   | "Transporte"
   | "Cultura"
   | "Assistência Social"
+  | "Segurança pública"
+  | "Previdência"
+  | "Dívida e encargos"
   | "Outras";
 
 export type ReceitaMunicipal = {

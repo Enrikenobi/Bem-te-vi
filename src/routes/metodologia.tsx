@@ -149,7 +149,7 @@ const fontesUsadas = [
   },
   {
     nome: "SICONFI / Tesouro Nacional",
-    oque: "Balanço anual (DCA): receitas, despesas por função e câmara; Relatório de Gestão Fiscal (pessoal e caixa)",
+    oque: "Balanço anual (DCA): receitas, despesas por função e câmara; Relatório de Gestão Fiscal (pessoal e caixa); RREO do 6º bimestre (anexo 14): percentual aplicado em educação, FUNDEB e saúde contra o mínimo",
     quando: "Mensal (dia 10)",
   },
   {
@@ -229,6 +229,7 @@ const limitacoes = [
   'Zero no balanço de algo que toda prefeitura tem (FPM, administração) é falta de lançamento: aparece como "sem registro" ou "sem dado", nunca como zero.',
   "Emendas têm duas fontes: o Tesouro Transparente (total por cidade, usado nas listas e no mapa) e o Portal da Transparência (por autor, usado no ranking e no card da cidade). Contam datas diferentes, por isso os totais diferem um pouco.",
   "Médias e medianas: o mapa mostra a média simples das cidades de cada estado (e a média dos estados), sem peso por população. /quem-financia mostra a mediana das cidades. As duas respondem perguntas diferentes e não precisam bater.",
+  'Imposto não tem destino próprio (art. 167, IV da Constituição): IPTU, ISS e repasses entram no mesmo caixa. "Para onde vai cada R$ 100" é a despesa empenhada do caixa inteiro por área (DCA), não o caminho de um imposto. Os pisos de saúde e educação são o percentual que o próprio governo declarou no RREO; o Tribunal de Contas pode recalcular.',
   "Câmara acima de 100% da receita própria é possível: ela é paga com o repasse da prefeitura, que sai do orçamento inteiro, inclusive do dinheiro da União e do estado.",
 ];
 
