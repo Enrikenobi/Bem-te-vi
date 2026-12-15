@@ -50,8 +50,9 @@ COLUNAS_MUNICIPIO = [
     # (piso 70%) e em saúde (piso 15%), no RREO do 6º bimestre do exercício.
     "educacaoPct", "fundebPct", "saudePct",
 ]
-# Versão do resumo de pisos: cache com versão menor é rebuscado (v2: RREO Simplificado e frações).
-PISOS_VERSAO = 2
+# Versão do resumo de pisos: cache com versão menor é rebuscado (v2: RREO Simplificado e frações;
+# v3: menos de 1% vira sem dado).
+PISOS_VERSAO = 3
 # Pisos da Constituição para municípios (art. 212, Lei 14.113/2020 e LC 141/2012).
 PISOS_MUNICIPIO = {"educacao": 25.0, "fundeb": 70.0, "saude": 15.0}
 FONTES = ["propria", "uniao", "estado", "fundeb", "emprestimos", "outras"]

@@ -213,8 +213,9 @@ def summarize_pisos(rows: list[dict]) -> dict | None:
             if "aplicado" in item and item["aplicado"] < 1.5:
                 item["aplicado"] *= 100
         item = {k: round(v, 2) for k, v in item.items()}
-        # 0% ou mais de 100% é preenchimento errado do relatório, não um percentual real: fica sem dado.
-        if "aplicado" in item and "minimo" in item and 0 < item["aplicado"] <= 100 and item["minimo"] > 0:
+        # Menos de 1% ou mais de 100% é preenchimento errado do relatório (ex.: 0,53% em educação, quando
+        # só o FUNDEB já passa de 20%), não um percentual real: fica sem dado em vez de "abaixo do mínimo".
+        if "aplicado" in item and "minimo" in item and 1 <= item["aplicado"] <= 100 and item["minimo"] > 0:
             out[chave] = item
     return out or None
 

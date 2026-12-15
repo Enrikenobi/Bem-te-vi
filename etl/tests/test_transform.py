@@ -365,6 +365,12 @@ class PisosTest(unittest.TestCase):
             "saude": {"minimo": 12.0, "aplicado": 17.0},
         })
 
+    def test_menos_de_1_por_cento_fica_sem_dado(self):
+        conta = siconfi.PISO_CONTAS["saude"]
+        rows = [{"cod_conta": conta, "coluna": "% Mínimo a Aplicar no Exercício", "valor": 15},
+                {"cod_conta": conta, "coluna": "% Aplicado Até o Bimestre", "valor": 0.2}]
+        self.assertIsNone(siconfi.summarize_pisos(rows))
+
     def test_fracao_convertida_antes_de_arredondar(self):
         conta = siconfi.PISO_CONTAS["educacao"]
         rows = [{"cod_conta": conta, "coluna": "% Mínimo a Aplicar no Exercício", "valor": 0.25},
