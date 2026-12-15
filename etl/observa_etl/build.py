@@ -316,6 +316,10 @@ def collect_municipio(codigo: str, anos: list[int], ano_base: int, cache: dict[i
                 rgf = rgf_cache
         pisos, falhou = fetch_pisos(codigo, exercicio, pisos_cache)
         falhas += falhou
+        # Rebusca falhou: mantém o piso do mesmo ano já publicado (com a versão antiga, para a
+        # próxima rodada tentar de novo).
+        if falhou and pisos is None and (pisos_cache or {}).get("ano") == exercicio:
+            pisos = pisos_cache
     return {
         "dca": {str(a): d for a, d in sorted(dca.items())},
         "transparencia": transparencia,

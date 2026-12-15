@@ -365,6 +365,23 @@ class PisosTest(unittest.TestCase):
             "saude": {"minimo": 12.0, "aplicado": 17.0},
         })
 
+    def test_fracao_convertida_antes_de_arredondar(self):
+        conta = siconfi.PISO_CONTAS["educacao"]
+        rows = [{"cod_conta": conta, "coluna": "% Mínimo a Aplicar no Exercício", "valor": 0.25},
+                {"cod_conta": conta, "coluna": "% Aplicado Até o Bimestre", "valor": 0.2499}]
+        self.assertEqual(siconfi.summarize_pisos(rows)["educacao"], {"minimo": 25.0, "aplicado": 24.99})
+
+    def test_municipio_mantem_piso_antigo_se_a_rebusca_falhar(self):
+        antigo = {"ano": 2025, "saude": {"aplicado": 20.0, "minimo": 15.0}}
+        with mock.patch.object(build, "fetch_dca_ano", lambda codigo, ano: PublicacaoTest.dca(None, 5e6, 4e6)), \
+                mock.patch.object(build.siconfi, "fetch_extrato", lambda codigo, ano: []), \
+                mock.patch.object(build.siconfi, "fetch_rgf", lambda *a, **k: []), \
+                mock.patch.object(build.siconfi, "fetch_rreo", side_effect=RuntimeError("429")), \
+                self.assertLogs("observa_etl", level="WARNING"):
+            out = build.collect_municipio("1100015", [2025], 2025, {}, None, antigo)
+        self.assertEqual(out["pisos"], antigo)
+        self.assertEqual(out["falhas"], 1)
+
     def test_rreo_simplificado_quando_o_completo_vem_vazio(self):
         tipos = []
 
