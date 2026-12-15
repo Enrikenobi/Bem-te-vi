@@ -1,0 +1,126 @@
+name: ETL cota parlamentar (Câmara e Senado)
+
+# Gera public/data/v2/cotas (resumo.json e parlamentares/{casa}-{id}.json) com as notas da cota
+# parlamentar de deputados federais (CEAP) e senadores (CEAPS), e os sinais para conferir:
+# nota repetida, fornecedor fora do ar na data (Receita) e gasto fora da curva contra os pares.
+# Etapas: preparar (Câmara + Senado) -> receita (10 partes, só Estabelecimentos) -> publicar.
+on:
+  schedule:
+    # Dia 16 de cada mês (as Casas publicam as notas com algumas semanas de atraso).
+    - cron: "0 9 16 * *"
+  workflow_dispatch:
+  # TEMPORÁRIO: roda a carga na branch do PR. Sai antes do merge.
+  push:
+    branches: [claude/project-thread-4bxwld]
+    paths: [etl/observa_etl/cotas.py, .github/workflows/cotas.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cotas-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      mes: ${{ steps.mes.outputs.mes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testes do ETL
+        working-directory: etl
+        run: python -m unittest discover -s tests -t .
+
+      - name: Versão mais recente da Receita
+        id: mes
+        working-directory: etl
+        run: echo "mes=$(python -m observa_etl.cotas mes)" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar notas da Câmara e do Senado
+        working-directory: etl
+        run: python -m observa_etl.cotas preparar --out ../work
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cotas-preparar
+          path: work/
+          retention-days: 7
+
+  receita:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    env:
+      MES: ${{ needs.preparar.outputs.mes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: cotas-preparar
+          path: work/
+
+      - name: Baixar Estabelecimentos${{ matrix.parte }} (${{ env.MES }})
+        run: |
+          mkdir -p rf
+          url="https://arquivos.receitafederal.gov.br/public.php/webdav/$MES/Estabelecimentos${{ matrix.parte }}.zip"
+          for t in 1 2 3 4 5; do
+            code=$(curl -sS -u "YggdBLfdninEJX9:" -o "rf/Estabelecimentos${{ matrix.parte }}.zip" -w '%{http_code}' "$url" || echo erro)
+            [ "$code" = 200 ] && break
+            echo "tentativa $t: HTTP $code"; sleep $((t * 120))
+          done
+          [ "$code" = 200 ]
+
+      - name: Filtrar os fornecedores da cota
+        working-directory: etl
+        run: python -m observa_etl.cotas receita --parte ${{ matrix.parte }} --pasta ../rf --cnpjs ../work/cnpjs.txt --out ../work/receita-${{ matrix.parte }}.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cotas-receita-${{ matrix.parte }}
+          path: work/receita-${{ matrix.parte }}.json
+          retention-days: 7
+
+  publicar:
+    needs: [preparar, receita]
+    if: ${{ always() && needs.preparar.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Atualizar a branch
+        run: git pull --ff-only origin "${{ github.ref_name }}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          path: work/
+          pattern: cotas-*
+          merge-multiple: true
+
+      - name: Cruzar e gravar
+        working-directory: etl
+        run: python -m observa_etl.cotas publicar --work ../work --out-dir ../public/data/v2/cotas --mes "${{ needs.preparar.outputs.mes }}"
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/v2/cotas
+          if git diff --cached --quiet; then echo "Sem mudanças"; exit 0; fi
+          git commit -m "Dados: cota parlamentar (Câmara e Senado)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
