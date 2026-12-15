@@ -388,12 +388,15 @@ class PisosTest(unittest.TestCase):
         self.assertEqual(d["versao"], siconfi.VERSAO_DESPESAS)
 
     def test_pisos_do_cache_sem_nova_busca(self):
-        cache = {"ano": 2025, "saude": {"aplicado": 20.0, "minimo": 15.0}}
+        cache = {"ano": 2025, "versao": build.PISOS_VERSAO, "saude": {"aplicado": 20.0, "minimo": 15.0}}
         with mock.patch.object(build.siconfi, "fetch_rreo", side_effect=AssertionError("não devia buscar")):
             self.assertEqual(build.fetch_pisos("1100015", 2025, cache), (cache, False))
         with mock.patch.object(build.siconfi, "fetch_rreo", side_effect=RuntimeError("429")), \
                 self.assertLogs("observa_etl", level="WARNING"):
             self.assertEqual(build.fetch_pisos("1100015", 2026, cache), (None, True))
+        # Cache de versão antiga (sem o RREO Simplificado) é rebuscado.
+        with mock.patch.object(build.siconfi, "fetch_rreo", lambda *a, **k: []):
+            self.assertEqual(build.fetch_pisos("1100015", 2025, {**cache, "versao": 1}), (None, False))
 
 
 class CacheLegadoTest(unittest.TestCase):
