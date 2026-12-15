@@ -43,6 +43,12 @@ export type Municipio = {
   contratosValor?: number | null;
   /** % do valor dos contratos que foi para o maior fornecedor. */
   contratosTop1?: number | null;
+  /** % que a prefeitura declarou ter aplicado em educação (piso 25%), no RREO do fim do ano. */
+  educacaoPct?: number | null;
+  /** % do FUNDEB usado em salários dos profissionais da educação (piso 70%). */
+  fundebPct?: number | null;
+  /** % aplicado em saúde (piso 15% para municípios). */
+  saudePct?: number | null;
 };
 
 const UFs = [

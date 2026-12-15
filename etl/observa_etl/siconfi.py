@@ -119,7 +119,17 @@ FUNCAO_MAP = {
     "16": "Infraestrutura",  # Habitação
     "17": "Infraestrutura",  # Saneamento
     "26": "Transporte",
+    # Aposentadorias e pensões dos servidores (RPPS) e juros/amortização da dívida: costumam ser fatias
+    # grandes e ficavam escondidas em "Outras". "Encargos especiais" (28) é sobretudo a dívida, mas também
+    # leva sentenças judiciais e repasses a outros entes, por isso o rótulo "Dívida e encargos".
+    # Polícia e bombeiros pesam no orçamento dos estados; nas cidades é a guarda municipal.
+    "06": "Segurança pública",
+    "09": "Previdência",
+    "28": "Dívida e encargos",
 }
+# Versão do resumo de despesas: o cache de DCA com versão menor é rebuscado (ganhou Segurança pública,
+# Previdência e Dívida e encargos).
+VERSAO_DESPESAS = 2
 FUNCAO_RE = re.compile(r"^(\d{2}) - ")
 TOTAL_DESPESAS = "Despesas Exceto Intraorçamentárias"
 COLUNA_DESPESA = "Despesas Empenhadas"
@@ -147,7 +157,53 @@ def summarize_despesas(rows: list[dict]) -> dict | None:
         return None
     funcoes["Outras"] = max(0.0, total - sum(funcoes.values()))
     # Função 01 (Legislativa): o custo da câmara, usado em "a receita própria paga a estrutura?".
-    return {"total": total, "funcoes": funcoes, "legislativa": legislativa}
+    return {"total": total, "funcoes": funcoes, "legislativa": legislativa, "versao": VERSAO_DESPESAS}
+
+
+# --------------------------------------------------------------------------- pisos (RREO)
+
+ANEXO_RREO_SIMPLIFICADO = "RREO-Anexo 14"
+# Demonstrativo Simplificado do RREO: traz o percentual que o próprio ente declarou ter aplicado em
+# educação (MDE), no FUNDEB e em saúde (ASPS), e o mínimo exigido. Os anexos completos (08 e 12) não
+# saem na API do SICONFI; os números são os mesmos que o ente lança no SIOPE e no SIOPS.
+PISO_CONTAS = {
+    "educacao": "MinimoAnualDasReceitasDeImpostosNaManutencaoEDesenvolvimentoDoEnsinoDemonstrativoSimplificado",
+    "fundeb": "MinimoAnualDoFUNDEBNaRemuneracaoDoMagisterioComEducacaoInfantilEnsinoFundamentalEMedioDemonstrativoSimplificado",
+    "saude": "AplicacaoTotalDasDespesasComAcoesEServicosPublicosDeSaude",
+}
+
+
+def fetch_rreo(codigo: str, exercicio: int, periodo: int, anexo: str, esfera: str = "M") -> list[dict]:
+    return fetch_paginated("rreo", {
+        "an_exercicio": exercicio, "nr_periodo": periodo, "co_tipo_demonstrativo": "RREO",
+        "no_anexo": anexo, "co_esfera": esfera, "id_ente": codigo,
+    })
+
+
+def summarize_pisos(rows: list[dict]) -> dict | None:
+    """Percentual aplicado e mínimo de educação, FUNDEB e saúde, do 6º bimestre (ano fechado).
+
+    Item sem as duas colunas (aplicado e mínimo) fica de fora; sem nenhum item, None.
+    """
+    out: dict[str, dict] = {}
+    for chave, conta in PISO_CONTAS.items():
+        linhas = [r for r in rows if r.get("cod_conta") == conta]
+        item: dict[str, float] = {}
+        for r in linhas:
+            coluna = (r.get("coluna") or "").lower()
+            valor = r.get("valor")
+            if valor is None:
+                continue
+            if coluna.startswith("% aplicado"):
+                item["aplicado"] = round(float(valor), 2)
+            elif coluna.startswith("% m"):
+                item["minimo"] = round(float(valor), 2)
+            elif coluna.startswith("valor apurado"):
+                item["valor"] = round(float(valor), 2)
+        # 0% ou mais de 100% é preenchimento errado do relatório, não um percentual real: fica sem dado.
+        if "aplicado" in item and "minimo" in item and 0 < item["aplicado"] <= 100 and item["minimo"] > 0:
+            out[chave] = item
+    return out or None
 
 
 # --------------------------------------------------------------------------- RGF

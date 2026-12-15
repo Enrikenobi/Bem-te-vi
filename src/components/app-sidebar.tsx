@@ -15,6 +15,7 @@ import {
   BookOpen,
   Scale,
   HandCoins,
+  Receipt,
   Landmark,
   Music,
   Users,
@@ -57,6 +58,7 @@ const groups = [
     items: [
       { title: "Quem gasta mais", url: "/contas", icon: Scale },
       { title: "Quem financia", url: "/quem-financia", icon: HandCoins },
+      { title: "Para onde vai o imposto", url: "/impostos", icon: Receipt },
       { title: "Quem manda emendas", url: "/emendas", icon: Vote },
       { title: "Contratos", url: "/contratos", icon: FileSignature },
       { title: "Gasto com shows", url: "/shows", icon: Music },

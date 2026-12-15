@@ -17,6 +17,7 @@ import { Route as ContasRouteImport } from './routes/contas'
 import { Route as ContratosRouteImport } from './routes/contratos'
 import { Route as DespesasRouteImport } from './routes/despesas'
 import { Route as FpmRouteImport } from './routes/fpm'
+import { Route as ImpostosRouteImport } from './routes/impostos'
 import { Route as IndicadoresRouteImport } from './routes/indicadores'
 import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as MetodologiaRouteImport } from './routes/metodologia'
@@ -71,6 +72,11 @@ const DespesasRoute = DespesasRouteImport.update({
 const FpmRoute = FpmRouteImport.update({
   id: '/fpm',
   path: '/fpm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImpostosRoute = ImpostosRouteImport.update({
+  id: '/impostos',
+  path: '/impostos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndicadoresRoute = IndicadoresRouteImport.update({
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/contratos': typeof ContratosRoute
   '/despesas': typeof DespesasRoute
   '/fpm': typeof FpmRoute
+  '/impostos': typeof ImpostosRoute
   '/indicadores': typeof IndicadoresRoute
   '/mapa': typeof MapaRoute
   '/metodologia': typeof MetodologiaRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/contratos': typeof ContratosRoute
   '/despesas': typeof DespesasRoute
   '/fpm': typeof FpmRoute
+  '/impostos': typeof ImpostosRoute
   '/indicadores': typeof IndicadoresRoute
   '/mapa': typeof MapaRoute
   '/metodologia': typeof MetodologiaRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/contratos': typeof ContratosRoute
   '/despesas': typeof DespesasRoute
   '/fpm': typeof FpmRoute
+  '/impostos': typeof ImpostosRoute
   '/indicadores': typeof IndicadoresRoute
   '/mapa': typeof MapaRoute
   '/metodologia': typeof MetodologiaRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/contratos'
     | '/despesas'
     | '/fpm'
+    | '/impostos'
     | '/indicadores'
     | '/mapa'
     | '/metodologia'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/contratos'
     | '/despesas'
     | '/fpm'
+    | '/impostos'
     | '/indicadores'
     | '/mapa'
     | '/metodologia'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/contratos'
     | '/despesas'
     | '/fpm'
+    | '/impostos'
     | '/indicadores'
     | '/mapa'
     | '/metodologia'
@@ -312,6 +324,7 @@ export interface RootRouteChildren {
   ContratosRoute: typeof ContratosRoute
   DespesasRoute: typeof DespesasRoute
   FpmRoute: typeof FpmRoute
+  ImpostosRoute: typeof ImpostosRoute
   IndicadoresRoute: typeof IndicadoresRoute
   MapaRoute: typeof MapaRoute
   MetodologiaRoute: typeof MetodologiaRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       path: '/fpm'
       fullPath: '/fpm'
       preLoaderRoute: typeof FpmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/impostos': {
+      id: '/impostos'
+      path: '/impostos'
+      fullPath: '/impostos'
+      preLoaderRoute: typeof ImpostosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/indicadores': {
@@ -504,6 +524,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContratosRoute: ContratosRoute,
   DespesasRoute: DespesasRoute,
   FpmRoute: FpmRoute,
+  ImpostosRoute: ImpostosRoute,
   IndicadoresRoute: IndicadoresRoute,
   MapaRoute: MapaRoute,
   MetodologiaRoute: MetodologiaRoute,

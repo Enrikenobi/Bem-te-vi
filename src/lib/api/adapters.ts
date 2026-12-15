@@ -190,6 +190,9 @@ export function adaptIndiceV2(payload: unknown): ApiDomainData {
       mortInfantilNascidos: numberOrUndefined(row.mortInfantilNascidos) ?? null,
       contratosValor: numberOrUndefined(row.contratosValor) ?? null,
       contratosTop1: numberOrUndefined(row.contratosTop1) ?? null,
+      educacaoPct: numberOrUndefined(row.educacaoPct) ?? null,
+      fundebPct: numberOrUndefined(row.fundebPct) ?? null,
+      saudePct: numberOrUndefined(row.saudePct) ?? null,
     });
     const base = colunas.length;
     origens.forEach((origem, index) => {

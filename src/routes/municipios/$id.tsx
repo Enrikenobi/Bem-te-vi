@@ -40,6 +40,8 @@ import { Compartilhar } from "@/components/contas/compartilhar";
 import { EmendasPorAutor } from "@/components/contas/emendas-por-autor";
 import { SemaforoFiscal } from "@/components/contas/semaforo-fiscal";
 import { ShowsCard } from "@/components/contas/shows-card";
+import { ParaOndeVai } from "@/components/contas/para-onde-vai";
+import { PisosCard } from "@/components/contas/pisos-card";
 import { MortalidadeCard } from "@/components/saude/mortalidade-card";
 import { ContratosCard } from "@/components/contratos/contratos-card";
 import { ContratosVinculados } from "@/components/contratos/contratos-vinculados";
@@ -141,6 +143,8 @@ function ContasSection({
   sinais,
   fornecedores,
   despesasAno,
+  anoDespesas,
+  pisos,
 }: {
   municipioId: string;
   nome: string;
@@ -154,6 +158,8 @@ function ContasSection({
   sinais: SinaisMunicipio | null;
   fornecedores: FornecedoresMunicipio | null;
   despesasAno: Record<string, number>;
+  anoDespesas: number;
+  pisos: ReturnType<typeof useMunicipioProfileData>["data"]["pisos"];
 }) {
   const ultimo = ultimoAnoFontes(fontes);
   const estrutura = fraseEstrutura(contas.estrutura.cobertura);
@@ -185,6 +191,15 @@ function ContasSection({
             )}
           </Card>
         )}
+        <Card className="flex flex-col gap-3 p-5">
+          <h3 className="text-base font-semibold">Para onde vai cada R$ 100 ({anoDespesas})</h3>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Imposto não tem destino próprio: IPTU, ISS e repasses entram no mesmo caixa. Isto é como
+            a prefeitura gastou o caixa todo, por área.
+          </p>
+          <ParaOndeVai funcoes={despesasAno} />
+        </Card>
+        <PisosCard pisos={pisos} exercicio={contas.exercicio} />
         <Card className="flex flex-col gap-3 p-5">
           <h3 className="text-base font-semibold">Emendas parlamentares recebidas</h3>
           <EmendasPorAutor
@@ -229,6 +244,7 @@ function MunicipioProfilePage() {
     serieHistorica,
     shows,
     contratosPncp,
+    pisos,
   } = data;
   // Sinais de alerta dos contratos: arquivo à parte, só para cidade real com contratos.
   const { sinais } = useSinaisMunicipio(contratosPncp ? (municipio?.codigoIbge ?? null) : null);
@@ -451,6 +467,8 @@ function MunicipioProfilePage() {
           sinais={sinais}
           fornecedores={fornecedores}
           despesasAno={Object.fromEntries(despesas.map((d) => [d.funcao, d.valor]))}
+          anoDespesas={municipio.exercicio ?? contas.exercicio}
+          pisos={pisos}
         />
       )}
 

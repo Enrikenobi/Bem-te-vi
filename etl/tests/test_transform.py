@@ -145,7 +145,7 @@ class PublicacaoTest(unittest.TestCase):
         funcoes["Administração"] = despesa * 0.1
         funcoes["Outras"] = despesa * 0.6
         return {"receitas": {"total": receita, "origens": origens, "receitaPropria": receita * 0.2, "fontes": fontes},
-                "despesas": {"total": despesa, "funcoes": funcoes, "legislativa": despesa * 0.05}}
+                "despesas": {"total": despesa, "funcoes": funcoes, "legislativa": despesa * 0.05, "versao": 2}}
 
     def base(self):
         return {
@@ -215,7 +215,8 @@ class PublicacaoTest(unittest.TestCase):
         chamadas = []
         with mock.patch.object(build, "fetch_dca_ano", lambda codigo, ano: chamadas.append(ano) or self.dca(1e6, 1e6)), \
                 mock.patch.object(build.siconfi, "fetch_extrato", lambda codigo, ano: []), \
-                mock.patch.object(build.siconfi, "fetch_rgf", lambda *a, **k: []):
+                mock.patch.object(build.siconfi, "fetch_rgf", lambda *a, **k: []), \
+                mock.patch.object(build.siconfi, "fetch_rreo", lambda *a, **k: []):
             out = build.collect_municipio("1100015", [2024, 2025], 2025, {2024: self.dca(9e6, 9e6)})
         self.assertEqual(chamadas, [2025])
         self.assertEqual(out["dca"]["2024"]["receitas"]["total"], 9e6)
@@ -234,6 +235,7 @@ class PublicacaoTest(unittest.TestCase):
         with mock.patch.object(build, "fetch_dca_ano", dca), \
                 mock.patch.object(build.siconfi, "fetch_extrato", lambda codigo, ano: []), \
                 mock.patch.object(build.siconfi, "fetch_rgf", lambda *a, **k: []), \
+                mock.patch.object(build.siconfi, "fetch_rreo", lambda *a, **k: []), \
                 mock.patch.object(build.time, "sleep", lambda s: None):
             parte = build.build_uf(base, "AC", data_dir=None, workers=1)
         self.assertEqual(list(parte["municipios"]["1200013"]["dca"]), ["2025"])
@@ -269,6 +271,24 @@ class PublicacaoTest(unittest.TestCase):
         self.assertEqual(ro["municipios"]["caixaNegativo"], 1)
         self.assertEqual(ro["municipios"]["pessoalAcimaLimite"], 1)
         self.assertIn("/estados/ro", sitemap)
+
+    def test_pisos_no_indice_detalhe_e_estado(self):
+        base = {**self.base(), "estados": [{"codigo": "11", "uf": "RO", "nome": "Rondônia", "regiao": "Norte", "populacao": 1}]}
+        pisos = {"ano": 2025, "educacao": {"aplicado": 24.1, "minimo": 25.0}, "saude": {"aplicado": 20.0, "minimo": 15.0}}
+        partes = [{"uf": "RO", "municipios": {"1100015": {
+            "dca": {"2025": self.dca(100e6, 90e6)}, "transparencia": None, "rgf": None, "pisos": pisos}}}]
+        estados_parte = {"estados": {"RO": {"dca": {"2025": self.dca(10e9, 9e9)}, "rgf": None,
+                                            "pisos": {**pisos, "ano": 2024}}}}
+        indice, detalhes, _, estados = build.build_publicacao(base, partes, estados_parte=estados_parte)
+        linha = dict(zip(indice["colunas"]["municipio"], indice["municipios"][0]))
+        self.assertEqual((linha["educacaoPct"], linha["fundebPct"], linha["saudePct"]), (24.1, None, 20.0))
+        self.assertEqual(detalhes["1100015"]["pisos"], pisos)
+        self.assertIn("Previdência", indice["colunas"]["despesas"])
+        ro = estados["estados"][0]
+        # Pisos de outro exercício que não o do balanço mostrado não aparecem.
+        self.assertIsNone(ro["pisos"])
+        self.assertEqual((ro["municipios"]["pisosComDado"], ro["municipios"]["abaixoPisoEducacao"],
+                          ro["municipios"]["abaixoPisoSaude"]), (1, 1, 0))
 
 
 class FontesRgfTest(unittest.TestCase):
@@ -314,6 +334,44 @@ class FontesRgfTest(unittest.TestCase):
         self.assertEqual(siconfi.rgf_periodicidade([]), "Q")
 
 
+class PisosTest(unittest.TestCase):
+    def test_resumo_do_anexo_14(self):
+        def r(chave, coluna, valor):
+            return {"cod_conta": siconfi.PISO_CONTAS[chave], "coluna": coluna, "valor": valor}
+
+        rows = [
+            r("educacao", "Valor Apurado Até o Bimestre", 2085.5), r("educacao", "% Mínimo a Aplicar no Exercício", 25),
+            r("educacao", "% Aplicado Até o Bimestre", 25.17),
+            r("fundeb", "% Mínimo a Aplicar no Exercício", 70), r("fundeb", "% Aplicado Até o Bimestre", 98.2),
+            r("saude", "% Mínimo a Aplicar no Exercício", 15), r("saude", "% Aplicado Até o Bimestre", 0),
+            {"cod_conta": "Outra", "coluna": "% Aplicado Até o Bimestre", "valor": 50},
+        ]
+        self.assertEqual(siconfi.summarize_pisos(rows), {
+            "educacao": {"valor": 2085.5, "minimo": 25.0, "aplicado": 25.17},
+            "fundeb": {"minimo": 70.0, "aplicado": 98.2},
+        })
+        self.assertIsNone(siconfi.summarize_pisos([]))
+
+    def test_previdencia_e_divida_saem_de_outras(self):
+        rows = [
+            {"coluna": "Despesas Empenhadas", "conta": "Despesas Exceto Intraorçamentárias", "valor": 100},
+            {"coluna": "Despesas Empenhadas", "conta": "09 - Previdência Social", "valor": 20},
+            {"coluna": "Despesas Empenhadas", "conta": "28 - Encargos Especiais", "valor": 10},
+            {"coluna": "Despesas Empenhadas", "conta": "10 - Saúde", "valor": 30},
+        ]
+        d = siconfi.summarize_despesas(rows)
+        self.assertEqual(d["funcoes"], {"Previdência": 20.0, "Dívida e encargos": 10.0, "Saúde": 30.0, "Outras": 40.0})
+        self.assertEqual(d["versao"], siconfi.VERSAO_DESPESAS)
+
+    def test_pisos_do_cache_sem_nova_busca(self):
+        cache = {"ano": 2025, "saude": {"aplicado": 20.0, "minimo": 15.0}}
+        with mock.patch.object(build.siconfi, "fetch_rreo", side_effect=AssertionError("não devia buscar")):
+            self.assertEqual(build.fetch_pisos("1100015", 2025, cache), (cache, False))
+        with mock.patch.object(build.siconfi, "fetch_rreo", side_effect=RuntimeError("429")), \
+                self.assertLogs("observa_etl", level="WARNING"):
+            self.assertEqual(build.fetch_pisos("1100015", 2026, cache), (None, True))
+
+
 class CacheLegadoTest(unittest.TestCase):
     def test_dca_antiga_rebuscada_mas_mantida_se_a_busca_falhar(self):
         legado = {"receitas": {"total": 5e6, "origens": {}}, "despesas": {"total": 4e6, "funcoes": {}}}
@@ -324,6 +382,7 @@ class CacheLegadoTest(unittest.TestCase):
         with mock.patch.object(build, "fetch_dca_ano", falha), \
                 mock.patch.object(build.siconfi, "fetch_extrato", lambda codigo, ano: []), \
                 mock.patch.object(build.siconfi, "fetch_rgf", lambda *a, **k: []), \
+                mock.patch.object(build.siconfi, "fetch_rreo", lambda *a, **k: []), \
                 self.assertLogs("observa_etl", level="WARNING"):
             out = build.collect_municipio("1100015", [2024], 2025, {2024: legado})
         self.assertEqual(out["dca"], {"2024": legado})
