@@ -13,4 +13,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python etl/scripts/sonda_rreo.py 3100104 3100203 4300034 3500105
+      - run: python etl/scripts/sonda_rreo.py 3100104 4300034 3500105

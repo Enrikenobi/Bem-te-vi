@@ -352,6 +352,30 @@ class PisosTest(unittest.TestCase):
         })
         self.assertIsNone(siconfi.summarize_pisos([]))
 
+    def test_percentual_em_fracao(self):
+        def r(chave, coluna, valor):
+            return {"cod_conta": siconfi.PISO_CONTAS[chave], "coluna": coluna, "valor": valor}
+
+        rows = [
+            r("educacao", "% Mínimo a Aplicar no Exercício", 0.25), r("educacao", "% Aplicado Até o Bimestre", 25.37),
+            r("saude", "% Mínimo a Aplicar no Exercício", 0.12), r("saude", "% Aplicado Até o Bimestre", 0.17),
+        ]
+        self.assertEqual(siconfi.summarize_pisos(rows), {
+            "educacao": {"minimo": 25.0, "aplicado": 25.37},
+            "saude": {"minimo": 12.0, "aplicado": 17.0},
+        })
+
+    def test_rreo_simplificado_quando_o_completo_vem_vazio(self):
+        tipos = []
+
+        def pagina(path, params):
+            tipos.append(params["co_tipo_demonstrativo"])
+            return [{"x": 1}] if params["co_tipo_demonstrativo"] == "RREO Simplificado" else []
+
+        with mock.patch.object(siconfi, "fetch_paginated", pagina):
+            self.assertEqual(siconfi.fetch_rreo("3100104", 2025, 6, "RREO-Anexo 14"), [{"x": 1}])
+        self.assertEqual(tipos, ["RREO", "RREO Simplificado"])
+
     def test_previdencia_e_divida_saem_de_outras(self):
         rows = [
             {"coluna": "Despesas Empenhadas", "conta": "Despesas Exceto Intraorçamentárias", "valor": 100},

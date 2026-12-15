@@ -174,10 +174,15 @@ PISO_CONTAS = {
 
 
 def fetch_rreo(codigo: str, exercicio: int, periodo: int, anexo: str, esfera: str = "M") -> list[dict]:
-    return fetch_paginated("rreo", {
-        "an_exercicio": exercicio, "nr_periodo": periodo, "co_tipo_demonstrativo": "RREO",
-        "no_anexo": anexo, "co_esfera": esfera, "id_ente": codigo,
-    })
+    """RREO completo ou, se vier vazio, o "RREO Simplificado" (municípios pequenos entregam esse)."""
+    for tipo in ("RREO", "RREO Simplificado"):
+        rows = fetch_paginated("rreo", {
+            "an_exercicio": exercicio, "nr_periodo": periodo, "co_tipo_demonstrativo": tipo,
+            "no_anexo": anexo, "co_esfera": esfera, "id_ente": codigo,
+        })
+        if rows:
+            return rows
+    return []
 
 
 def summarize_pisos(rows: list[dict]) -> dict | None:
@@ -200,6 +205,12 @@ def summarize_pisos(rows: list[dict]) -> dict | None:
                 item["minimo"] = round(float(valor), 2)
             elif coluna.startswith("valor apurado"):
                 item["valor"] = round(float(valor), 2)
+        # Alguns entes lançam o percentual como fração (0,25 em vez de 25): o mínimo nunca fica abaixo de
+        # 1%, então mínimo < 1 é fração; o aplicado também, quando vem na mesma escala (< 1,5).
+        if "minimo" in item and 0 < item["minimo"] < 1:
+            item["minimo"] = round(item["minimo"] * 100, 2)
+            if "aplicado" in item and item["aplicado"] < 1.5:
+                item["aplicado"] = round(item["aplicado"] * 100, 2)
         # 0% ou mais de 100% é preenchimento errado do relatório, não um percentual real: fica sem dado.
         if "aplicado" in item and "minimo" in item and 0 < item["aplicado"] <= 100 and item["minimo"] > 0:
             out[chave] = item
