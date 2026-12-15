@@ -50,6 +50,8 @@ COLUNAS_MUNICIPIO = [
     # (piso 70%) e em saúde (piso 15%), no RREO do 6º bimestre do exercício.
     "educacaoPct", "fundebPct", "saudePct",
 ]
+# Versão do resumo de pisos: cache com versão menor é rebuscado (v2: RREO Simplificado e frações).
+PISOS_VERSAO = 2
 # Pisos da Constituição para municípios (art. 212, Lei 14.113/2020 e LC 141/2012).
 PISOS_MUNICIPIO = {"educacao": 25.0, "fundeb": 70.0, "saude": 15.0}
 FONTES = ["propria", "uniao", "estado", "fundeb", "emprestimos", "outras"]
@@ -226,7 +228,7 @@ def load_cached_pisos(data_dir: Path | None, codigo: str) -> dict | None:
 
 def fetch_pisos(codigo: str, exercicio: int, cache: dict | None, esfera: str = "M") -> tuple[dict | None, bool]:
     """Pisos do 6º bimestre do exercício -> (pisos, falhou). Mesmo exercício no cache: não busca."""
-    if cache and cache.get("ano") == exercicio:
+    if cache and cache.get("ano") == exercicio and cache.get("versao", 1) >= PISOS_VERSAO:
         return cache, False
     try:
         rows = siconfi.fetch_rreo(codigo, exercicio, 6, siconfi.ANEXO_RREO_SIMPLIFICADO, esfera)
@@ -234,7 +236,7 @@ def fetch_pisos(codigo: str, exercicio: int, cache: dict | None, esfera: str = "
         log.warning("RREO %s/%s indisponível: %s", codigo, exercicio, error)
         return None, True
     resumo = siconfi.summarize_pisos(rows)
-    return ({"ano": exercicio, **resumo} if resumo else None), False
+    return ({"ano": exercicio, "versao": PISOS_VERSAO, **resumo} if resumo else None), False
 
 
 def load_cached_dca(data_dir: Path | None, codigo: str) -> dict[int, dict]:
@@ -314,6 +316,10 @@ def collect_municipio(codigo: str, anos: list[int], ano_base: int, cache: dict[i
                 rgf = rgf_cache
         pisos, falhou = fetch_pisos(codigo, exercicio, pisos_cache)
         falhas += falhou
+        # Rebusca falhou: mantém o piso do mesmo ano já publicado (com a versão antiga, para a
+        # próxima rodada tentar de novo).
+        if falhou and pisos is None and (pisos_cache or {}).get("ano") == exercicio:
+            pisos = pisos_cache
     return {
         "dca": {str(a): d for a, d in sorted(dca.items())},
         "transparencia": transparencia,
@@ -416,7 +422,7 @@ def build_estados(base: dict, *, data_dir: Path | None) -> dict:
         pisos = None
         if dca:
             pisos, falhou = fetch_pisos(codigo, max(dca), anterior.get("pisos"), esfera="E")
-            if falhou and (anterior.get("pisos") or {}).get("ano") == max(dca):
+            if falhou and (anterior.get("pisos") or {}).get("ano") == max(dca) and pisos is None:
                 pisos = anterior["pisos"]
         out[uf] = {"dca": {str(a): d for a, d in sorted(dca.items())}, "rgf": rgf, "pisos": pisos}
         log.info("Estado %s: DCA %s, RGF %s", uf, sorted(dca), "sim" if rgf else "não")

@@ -352,6 +352,47 @@ class PisosTest(unittest.TestCase):
         })
         self.assertIsNone(siconfi.summarize_pisos([]))
 
+    def test_percentual_em_fracao(self):
+        def r(chave, coluna, valor):
+            return {"cod_conta": siconfi.PISO_CONTAS[chave], "coluna": coluna, "valor": valor}
+
+        rows = [
+            r("educacao", "% Mínimo a Aplicar no Exercício", 0.25), r("educacao", "% Aplicado Até o Bimestre", 25.37),
+            r("saude", "% Mínimo a Aplicar no Exercício", 0.12), r("saude", "% Aplicado Até o Bimestre", 0.17),
+        ]
+        self.assertEqual(siconfi.summarize_pisos(rows), {
+            "educacao": {"minimo": 25.0, "aplicado": 25.37},
+            "saude": {"minimo": 12.0, "aplicado": 17.0},
+        })
+
+    def test_fracao_convertida_antes_de_arredondar(self):
+        conta = siconfi.PISO_CONTAS["educacao"]
+        rows = [{"cod_conta": conta, "coluna": "% Mínimo a Aplicar no Exercício", "valor": 0.25},
+                {"cod_conta": conta, "coluna": "% Aplicado Até o Bimestre", "valor": 0.2499}]
+        self.assertEqual(siconfi.summarize_pisos(rows)["educacao"], {"minimo": 25.0, "aplicado": 24.99})
+
+    def test_municipio_mantem_piso_antigo_se_a_rebusca_falhar(self):
+        antigo = {"ano": 2025, "saude": {"aplicado": 20.0, "minimo": 15.0}}
+        with mock.patch.object(build, "fetch_dca_ano", lambda codigo, ano: PublicacaoTest.dca(None, 5e6, 4e6)), \
+                mock.patch.object(build.siconfi, "fetch_extrato", lambda codigo, ano: []), \
+                mock.patch.object(build.siconfi, "fetch_rgf", lambda *a, **k: []), \
+                mock.patch.object(build.siconfi, "fetch_rreo", side_effect=RuntimeError("429")), \
+                self.assertLogs("observa_etl", level="WARNING"):
+            out = build.collect_municipio("1100015", [2025], 2025, {}, None, antigo)
+        self.assertEqual(out["pisos"], antigo)
+        self.assertEqual(out["falhas"], 1)
+
+    def test_rreo_simplificado_quando_o_completo_vem_vazio(self):
+        tipos = []
+
+        def pagina(path, params):
+            tipos.append(params["co_tipo_demonstrativo"])
+            return [{"x": 1}] if params["co_tipo_demonstrativo"] == "RREO Simplificado" else []
+
+        with mock.patch.object(siconfi, "fetch_paginated", pagina):
+            self.assertEqual(siconfi.fetch_rreo("3100104", 2025, 6, "RREO-Anexo 14"), [{"x": 1}])
+        self.assertEqual(tipos, ["RREO", "RREO Simplificado"])
+
     def test_previdencia_e_divida_saem_de_outras(self):
         rows = [
             {"coluna": "Despesas Empenhadas", "conta": "Despesas Exceto Intraorçamentárias", "valor": 100},
@@ -364,12 +405,15 @@ class PisosTest(unittest.TestCase):
         self.assertEqual(d["versao"], siconfi.VERSAO_DESPESAS)
 
     def test_pisos_do_cache_sem_nova_busca(self):
-        cache = {"ano": 2025, "saude": {"aplicado": 20.0, "minimo": 15.0}}
+        cache = {"ano": 2025, "versao": build.PISOS_VERSAO, "saude": {"aplicado": 20.0, "minimo": 15.0}}
         with mock.patch.object(build.siconfi, "fetch_rreo", side_effect=AssertionError("não devia buscar")):
             self.assertEqual(build.fetch_pisos("1100015", 2025, cache), (cache, False))
         with mock.patch.object(build.siconfi, "fetch_rreo", side_effect=RuntimeError("429")), \
                 self.assertLogs("observa_etl", level="WARNING"):
             self.assertEqual(build.fetch_pisos("1100015", 2026, cache), (None, True))
+        # Cache de versão antiga (sem o RREO Simplificado) é rebuscado.
+        with mock.patch.object(build.siconfi, "fetch_rreo", lambda *a, **k: []):
+            self.assertEqual(build.fetch_pisos("1100015", 2025, {**cache, "versao": 1}), (None, False))
 
 
 class CacheLegadoTest(unittest.TestCase):
