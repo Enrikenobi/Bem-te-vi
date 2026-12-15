@@ -24,6 +24,7 @@ Saída (formato em `src/lib/api/contracts-v2.ts`):
 | SICONFI extrato de entregas | pontualidade de RREO, RGF, DCA e MSC (campo `transparencia`) | `.../tt/extrato_entregas` |
 | Tesouro Transparente | FPM mensal creditado e bruto (antes da retenção do Fundeb) | CSV mensal do dataset "Transferências Constitucionais para Municípios" |
 | SICONFI RGF (último período do ano) | despesa com pessoal sobre a RCL, caixa livre depois dos restos a pagar, dívida (estados) | `.../tt/rgf` (RGF completo ou Simplificado, conforme a periodicidade da prefeitura no extrato) |
+| SICONFI RREO 6º bimestre, anexo 14 | % aplicado e mínimo em educação (MDE), FUNDEB em salários e saúde (ASPS), de municípios e estados (`pisos`, colunas `educacaoPct`, `fundebPct`, `saudePct`). Os anexos 08 e 12 não saem na API | `.../tt/rreo` |
 | Tesouro Transparente, CAPAG | nota A+ a D e os 3 indicadores, municípios (XLSX) e estados (CSV), publicação mais recente | datasets `capag-municipios` e `capag-estados` |
 | Tesouro Transparente, emendas | emendas individuais e de bancada pagas, com transferências especiais ("Pix"), por ente e ano | dataset `emendas-parlamentares-individuais-e-de-bancada` |
 
