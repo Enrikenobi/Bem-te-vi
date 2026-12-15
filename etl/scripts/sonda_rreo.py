@@ -21,7 +21,7 @@ for ente in ["3550308", "1100015", "35", "53"]:
     print(f"=== {ente}: {len(items)} linhas;", dict(Counter(i.get("anexo") for i in items)))
     for i in items:
         anexo = i.get("anexo") or ""
-        if "08" in anexo or "12" in anexo:
+        if anexo == "RREO-Anexo 14":
             c = (i.get("conta") or "").upper()
-            if ente in ("3550308", "35") or any(k in c for k in ("PERCENT", "%", "MÍNIMO", "MINIMO", "APLICA")):
+            if True or any(k in c for k in ("PERCENT", "%", "MÍNIMO", "MINIMO", "APLICA")):
                 print(json.dumps({k: i.get(k) for k in ("anexo", "cod_conta", "conta", "coluna", "valor", "rotulo")}, ensure_ascii=False))
