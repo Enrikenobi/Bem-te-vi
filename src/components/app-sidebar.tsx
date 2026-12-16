@@ -24,6 +24,8 @@ import {
   Vote,
   Github,
   ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -40,6 +42,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarFooter,
+  SidebarRail,
+  SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
 
@@ -138,7 +142,7 @@ export function AppSidebar() {
   const isActive = (url: string) => (url === "/" ? path === "/" : path.startsWith(url));
   const { abertos, alternar } = useGruposAbertos();
   // Recolhida em ícones, a barra não mostra o título do grupo: mostra todos os ícones.
-  const { state, isMobile } = useSidebar();
+  const { state, isMobile, toggleSidebar } = useSidebar();
   const soIcones = state === "collapsed" && !isMobile;
 
   return (
@@ -160,11 +164,13 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        {groups.map((g) => {
+        {groups.map((g, i) => {
           const ativo = g.items.some((item) => isActive(item.url));
           const aberto = !g.recolhivel || soIcones || ativo || Boolean(abertos[g.label]);
           return (
-            <SidebarGroup key={g.label}>
+            <SidebarGroup key={g.label} className="group-data-[collapsible=icon]:py-1">
+              {/* Recolhida, a barra perde os títulos: um traço separa um grupo do outro. */}
+              {i > 0 && soIcones ? <SidebarSeparator className="mx-1 mb-1" /> : null}
               {g.recolhivel ? (
                 <SidebarGroupLabel asChild>
                   <button
@@ -211,18 +217,42 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">
-        <div className="px-2 py-2 text-[11px] leading-relaxed text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 flex items-center gap-1.5 underline underline-offset-2 hover:text-sidebar-foreground"
-          >
-            <Github aria-hidden className="h-3.5 w-3.5" />
-            Código aberto no GitHub
-          </a>
-        </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              tooltip="Código aberto no GitHub"
+              className="h-9 rounded-lg text-[13px] text-sidebar-foreground/70 hover:text-sidebar-foreground"
+            >
+              <a href={REPO_URL} target="_blank" rel="noreferrer">
+                <Github aria-hidden className="h-4 w-4" />
+                <span>Código aberto no GitHub</span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          {isMobile ? null : (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={toggleSidebar}
+                tooltip="Expandir menu (Ctrl+B)"
+                aria-label={soIcones ? "Expandir o menu" : "Recolher o menu"}
+                className="h-9 rounded-lg text-[13px] text-sidebar-foreground/70 hover:text-sidebar-foreground"
+              >
+                {soIcones ? (
+                  <PanelLeftOpen aria-hidden className="h-4 w-4" />
+                ) : (
+                  <PanelLeftClose aria-hidden className="h-4 w-4" />
+                )}
+                <span>Recolher menu</span>
+                <kbd className="ml-auto rounded group-data-[collapsible=icon]:hidden border border-sidebar-border px-1.5 text-[10px] font-medium text-sidebar-foreground/60">
+                  Ctrl B
+                </kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+        </SidebarMenu>
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 }
