@@ -1,15 +1,15 @@
 # Deploy na Vercel
 
-O frontend (TanStack Start) é publicado na Vercel. O build usa o Nitro, que já vem
-configurado por `@lovable.dev/vite-tanstack-config`: quando o build roda na Vercel
+O frontend (TanStack Start) é publicado na Vercel. O build usa o Nitro, configurado
+direto no `vite.config.ts`: quando o build roda na Vercel
 (variável `VERCEL` presente), o Nitro escolhe sozinho o preset `vercel` e gera
 `.vercel/output` (Build Output API v3) com:
 
 - arquivos estáticos em `static/` (assets com cache imutável de 1 ano);
 - uma função Node.js 22 (`__server.func`) que faz o SSR de todas as rotas.
 
-Fora da Vercel (e dentro do Lovable) o preset padrão continua sendo `cloudflare-module`,
-então nada muda no fluxo atual do Lovable.
+Fora da Vercel (por exemplo, `bun run build` na sua máquina) o Nitro gera um servidor
+Node em `.output/`, que roda com `node .output/server/index.mjs`.
 
 ## Configuração do projeto na Vercel
 
