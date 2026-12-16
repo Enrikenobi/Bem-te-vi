@@ -170,7 +170,7 @@ function AlertasPage() {
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <FileSearch className="h-3 w-3" />
-                          {a.fonte}, contas de {a.exercicio}
+                          {a.fonte}, {a.periodo}
                         </span>
                       </div>
                     </div>

@@ -436,7 +436,7 @@ export function useDashboardData() {
 
   return useMemo(() => {
     const domain = query.data.data;
-    const alertas = alertasDasContas(domain.municipios);
+    const alertas = alertasDasContas(domain.municipios, anoRgf(query.data.source));
     const totalReceita = domain.municipios.reduce((sum, municipio) => sum + municipio.receita, 0);
     const totalDespesa = domain.municipios.reduce((sum, municipio) => sum + municipio.despesa, 0);
     const topReceitaPerCapita = [...domain.municipios]
@@ -461,6 +461,11 @@ export function useDashboardData() {
   }, [query.data, query.error, query.isLoading, retry]);
 }
 
+// O RGF (pessoal e caixa) só vem no ano fiscal mais recente publicado, qualquer que seja o ano escolhido.
+function anoRgf(source: { fiscalYears?: number[]; fiscalYear?: number }) {
+  return source.fiscalYears?.length ? Math.max(...source.fiscalYears) : (source.fiscalYear ?? null);
+}
+
 export function useAlertsData() {
   const query = useObservaDomainQuery();
   const retry = useObservaDataRetry(query.refetch);
@@ -469,7 +474,7 @@ export function useAlertsData() {
     () =>
       repositoryState(
         query.data,
-        alertasDasContas(query.data.data.municipios),
+        alertasDasContas(query.data.data.municipios, anoRgf(query.data.source)),
         query.error,
         query.isLoading,
         retry,

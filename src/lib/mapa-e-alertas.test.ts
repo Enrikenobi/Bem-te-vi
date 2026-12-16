@@ -111,6 +111,15 @@ describe("alertas das contas", () => {
     expect(alertas[2].title).toContain("R$ 2,5 mi");
   });
 
+  it("pessoal e caixa levam o ano do RGF, não o do último balanço", () => {
+    const [deficit, pessoal] = alertasDaCidade(
+      cidade({ exercicio: 2024, deficitAnos: 3, anosDca: 4, pessoalPct: 54.85 }),
+      2025,
+    );
+    expect(deficit.periodo).toBe("contas de 2024");
+    expect(pessoal.periodo).toBe("RGF do fim de 2025");
+  });
+
   it("cidade saudável não tem alerta; críticos vêm primeiro", () => {
     expect(alertasDaCidade(cidade({ deficitAnos: 1, anosDca: 4, pessoalPct: 40 }))).toEqual([]);
     const lista = alertasDasContas([

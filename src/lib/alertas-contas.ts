@@ -18,8 +18,8 @@ export type AlertaConta = {
   level: Extract<RiskLevel, "Crítico" | "Atenção">;
   title: string;
   description: string;
-  /** Ano das contas em que o alerta se baseia. */
-  exercicio: number;
+  /** Período do relatório em que o alerta se baseia, ex.: "contas de 2024", "RGF de 2025". */
+  periodo: string;
   fonte: string;
 };
 
@@ -36,14 +36,19 @@ const pct = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits:
 const num = (v: number | null | undefined) =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
 
-export function alertasDaCidade(m: Municipio): AlertaConta[] {
+/**
+ * `anoRgf`: ano do relatório de gestão fiscal (pessoal e caixa). O ETL só traz o RGF do ano fiscal
+ * mais recente, que pode ser posterior ao último balanço anual (DCA) da cidade.
+ */
+export function alertasDaCidade(m: Municipio, anoRgf?: number | null): AlertaConta[] {
   const base = {
     municipioId: m.id,
     municipio: m.nome,
     uf: m.uf,
     populacao: m.populacao,
-    exercicio: m.exercicio ?? 0,
   };
+  const periodoDca = m.exercicio ? `contas de ${m.exercicio}` : "último balanço entregue";
+  const periodoRgf = anoRgf ? `RGF do fim de ${anoRgf}` : "último RGF do ano";
   const out: AlertaConta[] = [];
 
   const deficitAnos = num(m.deficitAnos);
@@ -53,6 +58,7 @@ export function alertasDaCidade(m: Municipio): AlertaConta[] {
       ...base,
       id: `${m.id}-deficit`,
       tipo: "deficit",
+      periodo: periodoDca,
       level: "Crítico",
       title: `Gastou mais do que arrecadou em ${deficitAnos} de ${anosDca} anos`,
       description:
@@ -68,13 +74,14 @@ export function alertasDaCidade(m: Municipio): AlertaConta[] {
       ...base,
       id: `${m.id}-pessoal`,
       tipo: "pessoal",
+      periodo: periodoRgf,
       level: acima ? "Crítico" : "Atenção",
       title: acima
         ? `Gasto com pessoal de ${pct(pessoal)}, acima do limite de 54%`
         : `Gasto com pessoal de ${pct(pessoal)}, perto do limite de 54%`,
       description:
         "Despesa com pessoal sobre a receita corrente líquida, pelo relatório de gestão fiscal do fim do ano (Lei de Responsabilidade Fiscal).",
-      fonte: "SICONFI, relatório de gestão fiscal (RGF)",
+      fonte: "SICONFI",
     });
   }
 
@@ -84,11 +91,12 @@ export function alertasDaCidade(m: Municipio): AlertaConta[] {
       ...base,
       id: `${m.id}-caixa`,
       tipo: "caixa",
+      periodo: periodoRgf,
       level: "Crítico",
       title: `${formatReais(-caixa * 1e6)} em contas a pagar sem dinheiro livre em caixa`,
       description:
         "No fim do ano, o que a prefeitura já devia passou do dinheiro livre que ela tinha em caixa.",
-      fonte: "SICONFI, relatório de gestão fiscal (RGF)",
+      fonte: "SICONFI",
     });
   }
 
@@ -97,6 +105,7 @@ export function alertasDaCidade(m: Municipio): AlertaConta[] {
       ...base,
       id: `${m.id}-capag`,
       tipo: "capag",
+      periodo: "nota mais recente",
       level: m.capag === "D" ? "Crítico" : "Atenção",
       title: `Nota ${m.capag} na capacidade de pagamento`,
       description:
@@ -111,6 +120,7 @@ export function alertasDaCidade(m: Municipio): AlertaConta[] {
       ...base,
       id: `${m.id}-entregas`,
       tipo: "entregas",
+      periodo: periodoDca,
       level: "Atenção",
       title: "Relatórios obrigatórios atrasados ou faltando",
       description: `Pontualidade das entregas ao Tesouro (RREO, RGF, DCA e MSC): ${Math.round(entregas)} de 100.`,
@@ -122,10 +132,10 @@ export function alertasDaCidade(m: Municipio): AlertaConta[] {
 }
 
 /** Todos os alertas: críticos primeiro e, dentro de cada nível, cidades mais populosas. */
-export function alertasDasContas(municipios: Municipio[]): AlertaConta[] {
+export function alertasDasContas(municipios: Municipio[], anoRgf?: number | null): AlertaConta[] {
   return municipios
     .filter((m) => /^\d{7}$/.test(m.id))
-    .flatMap(alertasDaCidade)
+    .flatMap((m) => alertasDaCidade(m, anoRgf))
     .sort(
       (a, b) =>
         (a.level === "Crítico" ? 0 : 1) - (b.level === "Crítico" ? 0 : 1) ||
