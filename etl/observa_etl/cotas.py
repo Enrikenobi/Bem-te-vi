@@ -54,7 +54,7 @@ FONTES = {
 VEZES_MEDIANA = 3.0
 ACIMA_MEDIANA_MIN = 20_000.0
 MIN_PARES = 5
-SITUACAO_FORA = {"01": "nula", "03": "suspensa", "04": "inapta", "08": "baixada"}
+SITUACAO_FORA = {"01": "nulo", "03": "suspenso", "04": "inapto", "08": "baixado"}
 DOC_INVALIDO = {"", "0", "SN", "SEMNUMERO", "NA"}
 MAX_LISTA = 60  # itens por lista de sinais no arquivo do parlamentar
 MAX_FORNECEDORES = 15
@@ -110,7 +110,7 @@ def nome_bonito(nome: str) -> str:
 
 
 def tipo_bonito(tipo: str) -> str:
-    t = re.sub(r"\s+", " ", (tipo or "").strip()).rstrip(". ").replace(" ,", ",")
+    t = re.sub(r"\s*,\s*", ", ", re.sub(r"\s+", " ", (tipo or "").strip())).rstrip(". ")
     if not t:
         return "Não informado"
     if t == t.upper():

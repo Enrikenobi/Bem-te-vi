@@ -54,7 +54,7 @@ class CotasTest(unittest.TestCase):
 
     def test_situacao_na_data(self):
         self.assertIn("aberto", cotas.situacao_na_data({"abertura": "2025-03-01", "situacao": "02"}, "2025-01-10"))
-        self.assertIn("baixada", cotas.situacao_na_data({"abertura": "2010-01-01", "situacao": "08", "dataSituacao": "2024-12-31"}, "2025-01-10"))
+        self.assertIn("baixado", cotas.situacao_na_data({"abertura": "2010-01-01", "situacao": "08", "dataSituacao": "2024-12-31"}, "2025-01-10"))
         self.assertIsNone(cotas.situacao_na_data({"abertura": "2010-01-01", "situacao": "08", "dataSituacao": "2025-06-01"}, "2025-01-10"))
         self.assertIsNone(cotas.situacao_na_data({"abertura": "2010-01-01", "situacao": "02"}, "2025-01-10"))
 
