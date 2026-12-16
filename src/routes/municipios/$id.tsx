@@ -71,6 +71,8 @@ import {
 } from "@/hooks/use-observa-data";
 import type { FornecedoresMunicipio, SinaisMunicipio } from "@/lib/api/contracts-sinais";
 import { municipioIdFromParam, municipioPathParam } from "@/lib/municipio-url";
+import { seoMunicipioFn } from "@/lib/api/seo-municipio.functions";
+import { seoMunicipio } from "@/lib/seo-municipio";
 import {
   fraseEstrutura,
   resumoCidade,
@@ -80,21 +82,32 @@ import {
 } from "@/lib/contas";
 import { formatMilhoes, formatReais } from "@/lib/format";
 import { getScoreLabel } from "@/lib/analytics";
-import { formatBRL, formatDateBR, formatNum, municipios } from "@/lib/observa-data";
+import { formatBRL, formatDateBR, formatNum } from "@/lib/observa-data";
 
 export const Route = createFileRoute("/municipios/$id")({
-  head: ({ params }) => {
-    const municipio = municipios.find((m) => m.id === municipioIdFromParam(params.id));
+  // Título e descrição saem do índice real de cidades, no servidor, para o Google e para quem
+  // compartilha o link. Falha aqui não pode derrubar a página: vira o texto genérico.
+  loader: async ({ params }) => {
+    try {
+      return { seo: await seoMunicipioFn({ data: { id: municipioIdFromParam(params.id) } }) };
+    } catch {
+      return { seo: null };
+    }
+  },
+  staleTime: Infinity,
+  head: ({ loaderData }) => {
+    const seo = seoMunicipio(loaderData?.seo ?? null);
     return {
       meta: [
-        { title: municipio ? `${municipio.nome} — Bem-te-vi` : "Município — Bem-te-vi" },
-        {
-          name: "description",
-          content: municipio
-            ? `Perfil analítico de ${municipio.nome}/${municipio.uf}, com indicadores fiscais, sociais, score e alertas.`
-            : "Perfil analítico municipal.",
-        },
+        { title: seo.title },
+        { name: "description", content: seo.description },
+        { property: "og:title", content: seo.title },
+        { property: "og:description", content: seo.description },
+        { name: "twitter:title", content: seo.title },
+        { name: "twitter:description", content: seo.description },
+        ...(seo.url ? [{ property: "og:url", content: seo.url }] : []),
       ],
+      links: seo.url ? [{ rel: "canonical", href: seo.url }] : [],
     };
   },
   component: MunicipioProfilePage,

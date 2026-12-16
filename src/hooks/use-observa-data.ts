@@ -1,12 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
 
-import {
-  getGlobalAnalyticAlerts,
-  getMunicipioAnalytics,
-  getRegionalAnalytics,
-  groupByMunicipio,
-} from "@/lib/analytics";
+import { getMunicipioAnalytics, getRegionalAnalytics, groupByMunicipio } from "@/lib/analytics";
 import { observaApi, isLegacySnapshotUrl } from "@/lib/api/client";
 import type { MunicipioDetalheData } from "@/lib/api/adapters";
 import {
@@ -22,7 +17,7 @@ import {
 } from "@/lib/data-repository";
 import { useExercicioSelecionado } from "@/lib/exercicio";
 import { normalizeSearch } from "@/lib/observa-data";
-import { getAnalyticReports } from "@/lib/reports";
+import { alertasDasContas } from "@/lib/alertas-contas";
 
 type DataState<T> = {
   data: T;
@@ -446,8 +441,7 @@ export function useDashboardData() {
 
   return useMemo(() => {
     const domain = query.data.data;
-    const receitasByMunicipio = groupByMunicipio(domain.receitasMunicipais);
-    const alertas = getGlobalAnalyticAlerts(domain.municipios, { receitasByMunicipio });
+    const alertas = alertasDasContas(domain.municipios, anoRgf(query.data.source));
     const totalReceita = domain.municipios.reduce((sum, municipio) => sum + municipio.receita, 0);
     const totalDespesa = domain.municipios.reduce((sum, municipio) => sum + municipio.despesa, 0);
     const topReceitaPerCapita = [...domain.municipios]
@@ -472,22 +466,26 @@ export function useDashboardData() {
   }, [query.data, query.error, query.isLoading, retry]);
 }
 
+// O RGF (pessoal e caixa) só vem no ano fiscal mais recente publicado, qualquer que seja o ano escolhido.
+function anoRgf(source: { fiscalYears?: number[]; fiscalYear?: number }) {
+  return source.fiscalYears?.length ? Math.max(...source.fiscalYears) : (source.fiscalYear ?? null);
+}
+
 export function useAlertsData() {
   const query = useObservaDomainQuery();
   const retry = useObservaDataRetry(query.refetch);
 
-  return useMemo(() => {
-    const domain = query.data.data;
-    return repositoryState(
-      query.data,
-      getGlobalAnalyticAlerts(domain.municipios, {
-        receitasByMunicipio: groupByMunicipio(domain.receitasMunicipais),
-      }),
-      query.error,
-      query.isLoading,
-      retry,
-    );
-  }, [query.data, query.error, query.isLoading, retry]);
+  return useMemo(
+    () =>
+      repositoryState(
+        query.data,
+        alertasDasContas(query.data.data.municipios, anoRgf(query.data.source)),
+        query.error,
+        query.isLoading,
+        retry,
+      ),
+    [query.data, query.error, query.isLoading, retry],
+  );
 }
 
 export function useRegionalAnalyticsData() {
@@ -506,29 +504,6 @@ export function useRegionalAnalyticsData() {
       retry,
     );
   }, [query.data, query.error, query.isLoading, retry]);
-}
-
-export function useReportsData() {
-  const query = useObservaDomainQuery();
-  const retry = useObservaDataRetry(query.refetch);
-
-  return useMemo(
-    () =>
-      repositoryState(
-        query.data,
-        getAnalyticReports({
-          contratosMunicipais: query.data.data.contratosMunicipais,
-          despesasMunicipais: query.data.data.despesasMunicipais,
-          fontesDados: query.data.data.fontesDados,
-          municipios: query.data.data.municipios,
-          receitasMunicipais: query.data.data.receitasMunicipais,
-        }),
-        query.error,
-        query.isLoading,
-        retry,
-      ),
-    [query.data, query.error, query.isLoading, retry],
-  );
 }
 
 export function useContratosData() {

@@ -57,7 +57,7 @@ const groups: Grupo[] = [
     items: [
       { title: "Visão Geral", url: "/painel", icon: LayoutDashboard },
       { title: "Municípios", url: "/municipios", icon: Building2 },
-      { title: "Mapa Interativo", url: "/mapa", icon: Map },
+      { title: "Mapa das cidades", url: "/mapa", icon: Map },
       { title: "Estados", url: "/estados", icon: Landmark },
     ],
   },
@@ -99,7 +99,7 @@ const groups: Grupo[] = [
       { title: "FPM", url: "/fpm", icon: Coins },
       { title: "Indicadores", url: "/indicadores", icon: Activity },
       { title: "Alertas", url: "/alertas", icon: AlertTriangle },
-      { title: "Relatórios", url: "/relatorios", icon: FileText },
+      { title: "Baixar os dados", url: "/relatorios", icon: FileText },
     ],
   },
   {
