@@ -126,11 +126,11 @@ function Dashboard() {
               hint={lastPoint ? `${lastPoint.mes} vs. período anterior` : undefined}
             />
             <KpiCard
-              label="Alertas ativos"
+              label="Alertas das contas"
               value={`${alertas.length}`}
               delta={{ value: `${criticalAlerts} críticos`, positive: false }}
               icon={AlertTriangle}
-              hint="regras analíticas"
+              hint="contas entregues ao Tesouro"
             />
           </div>
 
@@ -163,8 +163,8 @@ function Dashboard() {
             <TopMunicipiosChart municipios={municipios} />
 
             <ChartCard
-              title="Últimos alertas"
-              description="Eventos detectados pelo sistema de monitoramento"
+              title="Alertas das contas"
+              description="Maiores cidades com contas no vermelho, sem caixa ou acima do limite de pessoal"
               action={
                 <Button asChild variant="ghost" size="sm" className="text-xs">
                   <Link to="/alertas">Ver todos</Link>

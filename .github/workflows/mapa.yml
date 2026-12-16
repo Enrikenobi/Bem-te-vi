@@ -5,10 +5,6 @@ name: Mapa por cidade
 
 on:
   workflow_dispatch:
-  # Temporário: gera o arquivo na branch do PR. Tirar antes do merge.
-  push:
-    branches: [claude/project-thread-ipx8uz]
-    paths: [.github/workflows/mapa.yml, scripts/mapa-municipios.mjs]
 
 permissions:
   contents: write

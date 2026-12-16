@@ -1,10 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, Info } from "lucide-react";
 
 import { DataFreshness, DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
 import { PageHeader } from "@/components/page-header";
-import { BrazilMap, UF_NOME, UF_REGIAO, type MapDatum } from "@/components/brazil-map";
-import { SegmentedControl } from "@/components/segmented-control";
+import { UF_NOME } from "@/components/brazil-map";
+import { MapaMunicipios } from "@/components/mapa-municipios";
+import { DEGRAUS, type MalhaMunicipal } from "@/lib/mapa-geo";
+import { MunicipioPicker } from "@/components/municipio-picker";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -13,269 +18,399 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getRegionalMetricValue, type GeoMetricKey } from "@/lib/analytics";
-
-// Com dados reais alguns indicadores podem faltar (null): viram "sem dados" no mapa.
-function metricValue(...args: Parameters<typeof getRegionalMetricValue>): number | null {
-  const value = getRegionalMetricValue(...args) as number | null | undefined;
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-import { useRegionalAnalyticsData, useStateAnalyticsData } from "@/hooks/use-observa-data";
+import { useMunicipiosData } from "@/hooks/use-observa-data";
+import {
+  classificar,
+  indicadorPorId,
+  INDICADORES_MAPA,
+  mediana,
+  type IndicadorMapa,
+} from "@/lib/mapa-municipal";
+import { municipioPathParam } from "@/lib/municipio-url";
+import type { Municipio } from "@/lib/observa-data";
 
 export const Route = createFileRoute("/mapa")({
   head: () => ({
     meta: [
-      { title: "Mapa Interativo — Bem-te-vi" },
+      { title: "Mapa das cidades — Bem-te-vi" },
       {
         name: "description",
-        content: "Mapa do Brasil com os indicadores municipais por estado e por região.",
+        content:
+          "Mapa das 5.570 cidades do Brasil: quem gasta mais do que arrecada, quem depende de dinheiro de fora, gasto com pessoal, nota do Tesouro e mortalidade infantil.",
       },
     ],
   }),
   component: MapaPage,
 });
 
-const metricOptions = [
-  { key: "score", label: "Score Municipal", suffix: "" },
-  { key: "dependenciaFiscal", label: "Dependência (União, estado e Fundeb)", suffix: "%" },
-  { key: "autossuficiencia", label: "Arrecadação própria", suffix: "%" },
-  { key: "educacao", label: "Educação", suffix: "" },
-  { key: "saude", label: "Saúde", suffix: "" },
-  { key: "eficiencia", label: "Eficiência", suffix: "" },
-  { key: "transparencia", label: "Transparência", suffix: "" },
-  { key: "alertas", label: "Alertas", suffix: "" },
-] as const satisfies ReadonlyArray<{ key: GeoMetricKey; label: string; suffix: string }>;
+async function carregarMalha(): Promise<MalhaMunicipal> {
+  const resposta = await fetch("/data/v2/mapa/municipios.json");
+  if (!resposta.ok) throw new Error(`Malha do mapa: HTTP ${resposta.status}`);
+  return resposta.json();
+}
 
-type Mode = "estados" | "regioes";
+function valorDoIndicador(indicador: IndicadorMapa, m: Municipio): number | null {
+  return indicador.tipo === "faixas" ? indicador.faixa(m) : indicador.valor(m);
+}
+
+type LinhaEstado = { uf: string; valor: number; texto: string; cidades: number };
+
+/** Resumo de cada estado: mediana das cidades (contínuo) ou % de cidades nas faixas escuras. */
+function resumoEstados(indicador: IndicadorMapa, municipios: Municipio[]): LinhaEstado[] {
+  const porUf = new Map<string, Municipio[]>();
+  for (const m of municipios) {
+    const lista = porUf.get(m.uf) ?? [];
+    lista.push(m);
+    porUf.set(m.uf, lista);
+  }
+  const linhas: LinhaEstado[] = [];
+  for (const [uf, lista] of porUf) {
+    if (indicador.tipo === "faixas") {
+      const comDado = lista.filter((m) => indicador.faixa(m) !== null);
+      if (!comDado.length) continue;
+      const escuras = comDado.filter(
+        (m) => indicador.faixas[indicador.faixa(m) as number].degrau >= 3,
+      ).length;
+      const valor = (escuras / comDado.length) * 100;
+      linhas.push({
+        uf,
+        valor,
+        texto: `${Math.round(valor)}%`,
+        cidades: comDado.length,
+      });
+    } else {
+      const valores = lista
+        .map((m) => indicador.valor(m))
+        .filter((v): v is number => v !== null && Number.isFinite(v));
+      const med = mediana(valores);
+      if (med === null) continue;
+      linhas.push({ uf, valor: med, texto: indicador.formatar(med), cidades: valores.length });
+    }
+  }
+  return linhas.sort((a, b) => b.valor - a.valor);
+}
+
+function Legenda({ classificacao }: { classificacao: ReturnType<typeof classificar> }) {
+  return (
+    <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+      {classificacao.legenda.map((faixa) => (
+        <li key={faixa.rotulo} className="flex items-center gap-1.5">
+          <span
+            className="inline-block h-3 w-4 rounded-sm border border-border/60"
+            style={{ background: DEGRAUS[faixa.degrau] }}
+            aria-hidden
+          />
+          {faixa.rotulo}
+        </li>
+      ))}
+      <li className="flex items-center gap-1.5">
+        <svg width="16" height="12" aria-hidden className="rounded-sm border border-border/60">
+          <rect width="16" height="12" fill="url(#mapa-sem-dado)" />
+        </svg>
+        Sem dado
+      </li>
+    </ul>
+  );
+}
 
 function MapaPage() {
-  const [metricChoice, setMetric] = useState<GeoMetricKey>("score");
-  const [mode, setMode] = useState<Mode>("estados");
-  const [selected, setSelected] = useState<string | null>(null);
-  const { data: regions, error, isLoading, retry, source } = useRegionalAnalyticsData();
-  const { data: states } = useStateAnalyticsData();
-  // Indicadores sem dado em nenhuma região (ex.: eficiência no snapshot real) saem da lista.
-  const availableMetrics = metricOptions.filter((option) =>
-    regions.some((region) => metricValue(region, option.key) !== null),
+  const [indicadorId, setIndicadorId] = useState(INDICADORES_MAPA[0].id);
+  const [uf, setUf] = useState<string | null>(null);
+  const [selecionado, setSelecionado] = useState<string | null>(null);
+  const { data: municipios, error, isLoading, retry, source } = useMunicipiosData();
+  const malha = useQuery({
+    queryKey: ["mapa-malha-municipal"],
+    queryFn: carregarMalha,
+    staleTime: Infinity,
+  });
+
+  const indicador = indicadorPorId(indicadorId);
+  const comCodigo = useMemo(() => municipios.filter((m) => /^\d{7}$/.test(m.id)), [municipios]);
+  const classificacao = useMemo(() => classificar(indicador, comCodigo), [indicador, comCodigo]);
+  const nomes = useMemo(
+    () => new Map(comCodigo.map((m) => [m.id, { nome: m.nome, uf: m.uf }])),
+    [comCodigo],
   );
-  const selectedMetric =
-    availableMetrics.find((item) => item.key === metricChoice) ??
-    availableMetrics[0] ??
-    metricOptions[0];
-  const metric: GeoMetricKey = selectedMetric.key;
-  const format = (v: number) => `${Math.round(v).toLocaleString("pt-BR")}${selectedMetric.suffix}`;
+  const porId = useMemo(() => new Map(comCodigo.map((m) => [m.id, m])), [comCodigo]);
+  const estados = useMemo(() => resumoEstados(indicador, comCodigo), [indicador, comCodigo]);
+  const ufs = useMemo(() => Array.from(new Set(comCodigo.map((m) => m.uf))).sort(), [comCodigo]);
 
-  const regionByName = new Map(regions.map((r) => [r.regiao, r]));
-  const stateByUf = new Map(states.map((s) => [s.uf, s]));
+  const cidade = selecionado ? porId.get(selecionado) : undefined;
+  const doEstado = useMemo(() => {
+    if (!uf) return [];
+    return comCodigo
+      .filter((m) => m.uf === uf && valorDoIndicador(indicador, m) !== null)
+      .sort(
+        (a, b) =>
+          (classificacao.ordem.get(b.id) ?? 0) - (classificacao.ordem.get(a.id) ?? 0) ||
+          b.populacao - a.populacao,
+      );
+  }, [uf, comCodigo, indicador, classificacao]);
+  const comDadoNoRecorte = uf
+    ? doEstado.length
+    : comCodigo.filter((m) => classificacao.degraus.has(m.id)).length;
+  const totalNoRecorte = uf ? comCodigo.filter((m) => m.uf === uf).length : comCodigo.length;
 
-  const mapData: Record<string, MapDatum | undefined> = Object.fromEntries(
-    Object.keys(UF_REGIAO).map((uf) => {
-      if (mode === "regioes") {
-        const region = regionByName.get(UF_REGIAO[uf]);
-        return [
-          uf,
-          region && metricValue(region, metric) !== null
-            ? {
-                value: metricValue(region, metric) as number,
-                details: [
-                  `Média da região ${region.regiao}`,
-                  `${region.municipios} municípios monitorados`,
-                ],
-              }
-            : undefined,
-        ];
-      }
-      const state = stateByUf.get(uf);
-      return [
-        uf,
-        state && metricValue(state, metric) !== null
-          ? {
-              value: metricValue(state, metric) as number,
-              details: [
-                `${state.municipios} ${state.municipios === 1 ? "município monitorado" : "municípios monitorados"}`,
-                `${state.alertas} ${state.alertas === 1 ? "alerta" : "alertas"}`,
-              ],
-            }
-          : undefined,
-      ];
-    }),
-  );
+  const escolherCidade = (id: string) => {
+    const m = porId.get(id);
+    if (!m) return;
+    setUf(m.uf);
+    setSelecionado(id);
+  };
 
-  const rankingAll =
-    mode === "regioes"
-      ? regions.map((r) => ({
-          key: r.regiao,
-          label: r.regiao,
-          value: metricValue(r, metric),
-          sub: `${r.municipios} municípios · ${r.alertas} alertas`,
-          ufs: Object.keys(UF_REGIAO).filter((uf) => UF_REGIAO[uf] === r.regiao),
-        }))
-      : states.map((s) => ({
-          key: s.uf,
-          label: `${UF_NOME[s.uf] ?? s.uf} (${s.uf})`,
-          value: metricValue(s, metric),
-          sub: `${UF_REGIAO[s.uf] ?? ""} · ${s.municipios} municípios`,
-          ufs: [s.uf],
-        }));
-  const ranking = rankingAll
-    .filter((r): r is typeof r & { value: number } => r.value !== null)
-    .sort((a, b) => b.value - a.value);
-  // Índices e percentuais vão de 0 a 100; alertas usam o maior valor como teto.
-  const top = metric === "alertas" ? Math.max(...ranking.map((r) => r.value), 1) : 100;
-  const average = ranking.reduce((sum, r) => sum + r.value, 0) / Math.max(ranking.length, 1);
-  const selectedRow = selected
-    ? ranking.find((r) => (mode === "regioes" ? r.ufs.includes(selected) : r.key === selected))
-    : undefined;
+  const carregando = isLoading || malha.isLoading;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Mapa Interativo"
-        eyebrow="Indicadores municipais agregados por estado ou região"
-        description="Passe o mouse (ou toque) em um estado para ver os números e clique para destacá-lo. Estados sem municípios na amostra aparecem hachurados."
+        title="Mapa das cidades"
+        eyebrow="As 5.570 cidades do Brasil, com dados oficiais"
+        description="Escolha o que quer ver e passe o mouse (ou toque) numa cidade. Clique para aproximar o estado e ver os números da cidade. Cidade hachurada não tem o dado na fonte oficial: nada aqui é estimado."
       />
 
       <DataFreshness source={source} onRetry={retry} />
 
-      {isLoading && <DataSkeleton rows={5} />}
+      {carregando && <DataSkeleton rows={6} />}
 
-      {error && (
+      {(error || malha.error) && (
         <ErrorState
-          title="Falha ao carregar mapa"
-          description="Nao foi possivel carregar os indicadores regionais."
+          title="Falha ao carregar o mapa"
+          description="Não foi possível carregar os dados das cidades ou os contornos do mapa. Tente de novo em instantes."
         />
       )}
 
-      {!isLoading && !error && regions.length === 0 && (
+      {!carregando && !error && !malha.error && comCodigo.length === 0 && (
         <EmptyState
-          title="Nenhuma região disponível"
-          description="A base carregada nao retornou agregacoes regionais."
+          title="Nenhuma cidade disponível"
+          description="A base carregada não trouxe cidades com código do IBGE."
         />
       )}
 
-      {!isLoading && !error && regions.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-          <Card className="p-4 md:p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <SegmentedControl
-                ariaLabel="Agrupar o mapa por"
-                value={mode}
-                onChange={(v) => {
-                  setMode(v);
-                  setSelected(null);
-                }}
-                options={[
-                  { value: "estados", label: "Estados" },
-                  { value: "regioes", label: "Regiões" },
-                ]}
-              />
-              <Select value={metric} onValueChange={(value) => setMetric(value as GeoMetricKey)}>
-                <SelectTrigger className="h-9 w-[200px]" aria-label="Indicador do mapa">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableMetrics.map((option) => (
-                    <SelectItem key={option.key} value={option.key}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <BrazilMap
-              data={mapData}
-              format={format}
-              metricLabel={selectedMetric.label}
-              selected={selected}
-              onSelect={setSelected}
+      {!carregando && !error && malha.data && comCodigo.length > 0 && (
+        <>
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+            <Select value={indicadorId} onValueChange={setIndicadorId}>
+              <SelectTrigger className="h-10 w-full md:w-[300px]" aria-label="O que o mapa mostra">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {INDICADORES_MAPA.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.rotulo}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={uf ?? "BR"}
+              onValueChange={(v) => {
+                setUf(v === "BR" ? null : v);
+                setSelecionado(null);
+              }}
+            >
+              <SelectTrigger className="h-10 w-full md:w-[220px]" aria-label="Estado">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="BR">Brasil inteiro</SelectItem>
+                {ufs.map((sigla) => (
+                  <SelectItem key={sigla} value={sigla}>
+                    {UF_NOME[sigla] ?? sigla} ({sigla})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <MunicipioPicker
+              municipios={comCodigo}
+              value={selecionado ?? ""}
+              onChange={escolherCidade}
+              placeholder="Buscar uma cidade"
+              className="h-10 w-full md:w-[260px]"
             />
-          </Card>
-
-          <div className="flex flex-col gap-4">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {selectedRow
-                    ? selectedRow.label
-                    : `Média simples ${mode === "regioes" ? "das regiões" : "dos estados"}`}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="font-numeric text-3xl font-bold text-primary">
-                  {selectedRow
-                    ? format(selectedRow.value)
-                    : ranking.length > 0
-                      ? format(average)
-                      : "Sem dados"}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {selectedRow
-                    ? `${selectedMetric.label} · ${selectedRow.sub}`
-                    : `${selectedMetric.label} · cada ${mode === "regioes" ? "região" : "estado"} é a média das suas cidades, sem peso por população; o DF não tem municípios e fica de fora. Clique no mapa ou na lista para detalhar`}
-                </p>
-                {selectedRow && (
-                  <button
-                    type="button"
-                    className="mt-3 text-xs font-medium text-primary underline underline-offset-2"
-                    onClick={() => setSelected(null)}
-                  >
-                    Limpar seleção
-                  </button>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold">
-                  Ranking por {mode === "regioes" ? "região" : "estado"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="max-h-[480px] space-y-1 overflow-y-auto pr-1 text-sm">
-                {ranking.map((row) => {
-                  const active = selectedRow?.key === row.key;
-                  // Empate no valor exibido: mesma posição e o aviso "empate".
-                  const posicao =
-                    ranking.findIndex((r) => format(r.value) === format(row.value)) + 1;
-                  const empate = ranking.some(
-                    (r) => r.key !== row.key && format(r.value) === format(row.value),
-                  );
-                  return (
-                    <button
-                      key={row.key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSelected(active ? null : row.ufs[0])}
-                      className={
-                        "grid w-full grid-cols-[2.25rem_1fr_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted " +
-                        (active ? "bg-accent" : "")
-                      }
-                    >
-                      <span
-                        className="font-numeric text-xs text-muted-foreground"
-                        title={empate ? `Empatado em ${posicao}º` : undefined}
-                      >
-                        #{posicao}
-                        {empate && <span className="sr-only"> (empate)</span>}
-                        {empate && <span aria-hidden>=</span>}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">{row.label}</span>
-                        <span className="block h-1.5 overflow-hidden rounded-full bg-muted">
-                          <span
-                            className="block h-full rounded-full bg-chart-1"
-                            style={{ width: `${(row.value / top) * 100}%` }}
-                          />
-                        </span>
-                      </span>
-                      <span className="font-numeric text-xs font-bold">{format(row.value)}</span>
-                    </button>
-                  );
-                })}
-              </CardContent>
-            </Card>
           </div>
-        </div>
+
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <Card className="min-w-0 p-4 md:p-6">
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-semibold">
+                    {indicador.rotulo}
+                    {uf ? ` · ${UF_NOME[uf] ?? uf}` : ""}
+                  </h2>
+                  <p className="mt-1 flex gap-1.5 text-sm text-muted-foreground">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span>{indicador.ajuda}</span>
+                  </p>
+                </div>
+                {uf && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setUf(null);
+                      setSelecionado(null);
+                    }}
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Brasil inteiro
+                  </Button>
+                )}
+              </div>
+              <MapaMunicipios
+                malha={malha.data}
+                degraus={classificacao.degraus}
+                textos={classificacao.textos}
+                nomes={nomes}
+                indicador={indicador.rotulo}
+                uf={uf}
+                selecionado={selecionado}
+                onSelecionar={setSelecionado}
+                onEstado={setUf}
+              />
+              <Legenda classificacao={classificacao} />
+              <p className="mt-3 text-xs text-muted-foreground">
+                {comDadoNoRecorte.toLocaleString("pt-BR")} de{" "}
+                {totalNoRecorte.toLocaleString("pt-BR")} cidades com o dado
+                {indicador.tipo === "continuo"
+                  ? ". As faixas dividem as cidades do país em grupos do mesmo tamanho."
+                  : "."}{" "}
+                Contornos: malha municipal do IBGE.
+              </p>
+            </Card>
+
+            <div className="flex min-w-0 flex-col gap-4">
+              {cidade ? (
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base font-semibold">
+                      {cidade.nome}{" "}
+                      <span className="font-normal text-muted-foreground">· {cidade.uf}</span>
+                    </CardTitle>
+                    <p className="text-xs text-muted-foreground">
+                      {cidade.populacao.toLocaleString("pt-BR")} habitantes · contas de{" "}
+                      {cidade.exercicio}
+                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <dl className="divide-y divide-border text-sm">
+                      {INDICADORES_MAPA.map((item) => {
+                        const linha = classificar(item, [cidade]);
+                        const texto = linha.textos.get(cidade.id) ?? "Sem dado";
+                        return (
+                          <div
+                            key={item.id}
+                            className={
+                              "flex items-baseline justify-between gap-3 py-2 " +
+                              (item.id === indicador.id ? "font-semibold" : "")
+                            }
+                          >
+                            <dt className="min-w-0 text-muted-foreground">{item.rotulo}</dt>
+                            <dd className="shrink-0 text-right font-numeric tabular-nums">
+                              {texto}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button asChild size="sm">
+                        <Link to="/municipios/$id" params={{ id: municipioPathParam(cidade) }}>
+                          Ver a cidade
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setSelecionado(null)}>
+                        Limpar
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : null}
+
+              {uf ? (
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-semibold">
+                      Cidades de {UF_NOME[uf] ?? uf}, do maior para o menor
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="max-h-[520px] space-y-0.5 overflow-y-auto pr-1 text-sm">
+                    {doEstado.map((m, i) => {
+                      const ativo = m.id === selecionado;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          aria-pressed={ativo}
+                          onClick={() => setSelecionado(ativo ? null : m.id)}
+                          className={
+                            "grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted " +
+                            (ativo ? "bg-accent" : "")
+                          }
+                        >
+                          <span className="font-numeric text-xs text-muted-foreground">
+                            {i + 1}º
+                          </span>
+                          <span className="truncate">{m.nome}</span>
+                          <span className="font-numeric text-xs font-semibold tabular-nums">
+                            {classificacao.textos.get(m.id)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-semibold">
+                      {indicador.tipo === "faixas"
+                        ? `Cidades ${indicador.resumo}, por estado`
+                        : "Cidade típica de cada estado (mediana)"}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="max-h-[520px] space-y-0.5 overflow-y-auto pr-1 text-sm">
+                    {estados.map((linha, i) => {
+                      const topo = estados[0]?.valor || 1;
+                      return (
+                        <button
+                          key={linha.uf}
+                          type="button"
+                          onClick={() => {
+                            setUf(linha.uf);
+                            setSelecionado(null);
+                          }}
+                          className="grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted"
+                        >
+                          <span className="font-numeric text-xs text-muted-foreground">
+                            {i + 1}º
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">
+                              {UF_NOME[linha.uf] ?? linha.uf}
+                            </span>
+                            <span className="block h-1.5 overflow-hidden rounded-full bg-muted">
+                              <span
+                                className="block h-full rounded-full bg-chart-1"
+                                style={{ width: `${Math.max((linha.valor / topo) * 100, 2)}%` }}
+                              />
+                            </span>
+                          </span>
+                          <span className="font-numeric text-xs font-bold tabular-nums">
+                            {linha.texto}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    <p className="px-2 pt-2 text-xs text-muted-foreground">
+                      Clique num estado para aproximar. O DF tem uma cidade só (Brasília).
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
