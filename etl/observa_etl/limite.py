@@ -23,6 +23,7 @@ import gzip
 import json
 import logging
 import os
+import re
 import shutil
 import time
 from collections import defaultdict
@@ -51,6 +52,18 @@ MIN_DISPENSAS = 2
 MOD_DISPENSA = 8
 MAX_FALHAS_SEGUIDAS = 40   # PNCP fora do ar: desiste cedo em vez de gastar horas em timeouts
 MIN_CONFERIDOS = 0.8       # só publica se ao menos 80% dos grupos tiverem a modalidade conferida
+
+
+def dispensa_por_valor(det: dict | None) -> bool | None:
+    """Dispensa pelo valor (art. 75, I ou II). Emergência e outros motivos não têm teto de valor,
+    então não contam para o sinal. None = modalidade ainda não conferida."""
+    if not det:
+        return None
+    if det.get("mod") != MOD_DISPENSA:
+        return False
+    if det.get("motivo") == "valor baixo":
+        return True
+    return bool(re.search(r"art\.?\s*75,?\s*(inciso\s*)?(I|II)\b(?!I)", det.get("lei") or "", re.I))
 
 
 def buscar_detalhes(compras: list[str], cache: dict, *, prazo: float, workers: int = 4) -> int:
@@ -143,7 +156,7 @@ def amontoado(h: list[list]) -> dict:
 
 
 def montar_casos(linhas: list[tuple], detalhes: dict) -> tuple[dict[str, list], dict]:
-    """Linhas do banco -> casos por cidade (só grupos com 2+ dispensas confirmadas no PNCP)."""
+    """Linhas do banco -> casos por cidade (só grupos com 2+ dispensas por valor confirmadas no PNCP)."""
     grupos: dict[tuple, list[dict]] = defaultdict(list)
     for ibge, orgao, ano_pncp, seq, corg, cano, cseq, data, valor, lim, ni, nome, objeto in linhas:
         compra = id_compra(corg, cano, cseq)
@@ -154,7 +167,7 @@ def montar_casos(linhas: list[tuple], detalhes: dict) -> tuple[dict[str, list], 
             "valor": round(float(valor), 2),
             "objeto": (objeto or "")[:240],
             "modalidade": (det or {}).get("modalidade"),
-            "dispensa": (det or {}).get("mod") == MOD_DISPENSA if det else None,
+            "dispensa": dispensa_por_valor(det),
             "motivo": (det or {}).get("motivo"),
             "_nome": nome,
         })

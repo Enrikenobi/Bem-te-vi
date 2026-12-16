@@ -14,6 +14,15 @@ class LimiteTest(unittest.TestCase):
         a = limite.amontoado(h["II"])
         self.assertEqual((a["abaixo"], a["acima"], a["razao"]), (30, 10, 3.0))
 
+    def test_dispensa_por_valor(self):
+        f = limite.dispensa_por_valor
+        self.assertTrue(f({"mod": 8, "motivo": "valor baixo"}))
+        self.assertTrue(f({"mod": 8, "lei": "Lei 14.133/2021, Art. 75, II"}))
+        self.assertFalse(f({"mod": 8, "motivo": "emergência ou calamidade", "lei": "Lei 14.133/2021, Art. 75, VIII"}))
+        self.assertFalse(f({"mod": 8, "lei": "Lei 14.133/2021, Art. 75, III"}))
+        self.assertFalse(f({"mod": 6}))
+        self.assertIsNone(f(None))
+
     def linha(self, seq, cseq, valor=60000):
         return (2304400, 123, 2025, seq, 123, 2025, cseq, date(2025, 3, seq), valor, 62725.59, "11222333000144", "EMPRESA X", "Material")
 

@@ -130,7 +130,7 @@ function Caso({ c }: { c: CasoLimite }) {
       <p className="text-xs text-muted-foreground">
         {contagem(c.contratos.length, "contrato", "contratos")} entre 90% e 100% do limite de{" "}
         {formatReais(c.limite)} ({ROTULO_INCISO[c.inciso].toLowerCase()}), {c.dispensas} por
-        dispensa de licitação segundo o PNCP.
+        dispensa de licitação pelo valor segundo o PNCP.
       </p>
       <ul className="flex flex-col gap-1.5 border-l-2 border-border pl-3">
         {c.contratos.map((k) => {
@@ -305,8 +305,8 @@ function LimitePage() {
             </h2>
             <p className="text-sm text-muted-foreground">
               Mesmo órgão e mesmo fornecedor, 2 ou mais contratos no ano entre 90% e 100% do limite,
-              e ao menos {data.regra.minDispensas} deles por dispensa de licitação segundo o PNCP.
-              Toque na cidade para ver os contratos.
+              e ao menos {data.regra.minDispensas} deles por dispensa de licitação pelo valor (art.
+              75, I ou II) segundo o PNCP. Toque na cidade para ver os contratos.
             </p>
             {ranking.length === 0 ? (
               <Card className="p-6 text-sm text-muted-foreground">Nenhum caso neste ano.</Card>
