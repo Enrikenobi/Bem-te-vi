@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { z } from "zod";
 import { ArrowLeft, ArrowRight, Info } from "lucide-react";
 
 import { DataFreshness, DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
@@ -39,6 +40,17 @@ export const Route = createFileRoute("/mapa")({
           "Mapa das 5.570 cidades do Brasil: quem gasta mais do que arrecada, quem depende de dinheiro de fora, gasto com pessoal, nota do Tesouro e mortalidade infantil.",
       },
     ],
+  }),
+  // Indicador, estado e cidade ficam na URL: dá para mandar o link do que se está vendo.
+  validateSearch: z.object({
+    ind: z.string().optional().catch(undefined),
+    uf: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional()
+      .catch(undefined),
+    // O roteador lê "3550308" da URL como número.
+    cid: z.coerce.number().int().min(1000000).max(9999999).optional().catch(undefined),
   }),
   component: MapaPage,
 });
@@ -114,9 +126,29 @@ function Legenda({ classificacao }: { classificacao: ReturnType<typeof classific
 }
 
 function MapaPage() {
-  const [indicadorId, setIndicadorId] = useState(INDICADORES_MAPA[0].id);
-  const [uf, setUf] = useState<string | null>(null);
-  const [selecionado, setSelecionado] = useState<string | null>(null);
+  const busca = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const indicadorId = indicadorPorId(busca.ind ?? "").id;
+  const uf = busca.uf ?? null;
+  const selecionado = busca.cid ? String(busca.cid) : null;
+  const mudar = (novo: { ind?: string; uf?: string | null; cid?: string | null }) =>
+    navigate({
+      search: (s) => ({
+        ...s,
+        ...("ind" in novo
+          ? { ind: novo.ind === INDICADORES_MAPA[0].id ? undefined : novo.ind }
+          : {}),
+        ...("uf" in novo ? { uf: novo.uf ?? undefined } : {}),
+        ...("cid" in novo ? { cid: novo.cid ? Number(novo.cid) : undefined } : {}),
+      }),
+      replace: true,
+      resetScroll: false,
+    });
+  const setIndicadorId = (ind: string) => {
+    if (ind && ind !== indicadorId) mudar({ ind });
+  };
+  const setUf = (u: string | null) => mudar({ uf: u });
+  const setSelecionado = (id: string | null) => mudar({ cid: id });
   const { data: municipios, error, isLoading, retry, source } = useMunicipiosData();
   const malha = useQuery({
     queryKey: ["mapa-malha-municipal"],
@@ -154,8 +186,7 @@ function MapaPage() {
   const escolherCidade = (id: string) => {
     const m = porId.get(id);
     if (!m) return;
-    setUf(m.uf);
-    setSelecionado(id);
+    mudar({ uf: m.uf, cid: id });
   };
 
   const carregando = isLoading || malha.isLoading;
@@ -204,8 +235,9 @@ function MapaPage() {
             <Select
               value={uf ?? "BR"}
               onValueChange={(v) => {
-                setUf(v === "BR" ? null : v);
-                setSelecionado(null);
+                // O Radix às vezes repete o valor atual: não apaga a cidade escolhida.
+                if (!v || v === (uf ?? "BR")) return;
+                mudar({ uf: v === "BR" ? null : v, cid: null });
               }}
             >
               <SelectTrigger className="h-10 w-full md:w-[220px]" aria-label="Estado">
@@ -247,8 +279,7 @@ function MapaPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      setUf(null);
-                      setSelecionado(null);
+                      mudar({ uf: null, cid: null });
                     }}
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
@@ -265,7 +296,7 @@ function MapaPage() {
                 uf={uf}
                 selecionado={selecionado}
                 onSelecionar={setSelecionado}
-                onEstado={setUf}
+                onEstadoECidade={(u, id) => mudar({ uf: u, cid: id })}
               />
               <Legenda classificacao={classificacao} />
               <p className="mt-3 text-xs text-muted-foreground">
@@ -377,8 +408,7 @@ function MapaPage() {
                           key={linha.uf}
                           type="button"
                           onClick={() => {
-                            setUf(linha.uf);
-                            setSelecionado(null);
+                            mudar({ uf: linha.uf, cid: null });
                           }}
                           className="grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted"
                         >

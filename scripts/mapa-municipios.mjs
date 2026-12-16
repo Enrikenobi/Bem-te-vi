@@ -130,7 +130,10 @@ if (pastaUf) {
   const dir = join(dirname(saida), "uf");
   mkdirSync(dir, { recursive: true });
   for (const [uf, cidades] of Object.entries(porUf)) {
-    writeFileSync(join(dir, `${uf}.json`), JSON.stringify({ versao: 1, fonte, uf, municipios: cidades }));
+    writeFileSync(
+      join(dir, `${uf}.json`),
+      JSON.stringify({ versao: 1, fonte, uf, municipios: cidades }),
+    );
   }
   console.log(`Detalhe por estado: ${Object.keys(porUf).length} arquivos em ${dir}`);
 }

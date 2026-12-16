@@ -5,9 +5,6 @@ name: Mapa por cidade
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["claude/project-thread-ffep2z"]
-    paths: [".github/workflows/mapa.yml", "scripts/mapa-municipios.mjs"]
 
 permissions:
   contents: write
