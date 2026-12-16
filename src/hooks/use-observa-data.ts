@@ -655,3 +655,15 @@ export function useEmendasAutor(codigo: string | null) {
     Boolean(codigo),
   );
 }
+
+export function useCotasResumo() {
+  return useEmendasQuery(["cotas-resumo"], (signal) => observaApi.getCotasResumo({ signal }));
+}
+
+export function useCotaParlamentar(chave: string | null) {
+  return useEmendasQuery(
+    ["cotas-parlamentar", chave],
+    (signal) => observaApi.getCotaParlamentar(chave as string, { signal }),
+    Boolean(chave),
+  );
+}
