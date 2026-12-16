@@ -44,6 +44,7 @@ const num = (v: number | null | undefined) =>
 
 const LIMITE_PESSOAL = 54;
 const CAPAG_ORDEM = ["A+", "A", "B+", "B", "C", "D"];
+const VACINAS_TOTAL = 7;
 
 export const INDICADORES_MAPA: IndicadorMapa[] = [
   {
@@ -171,27 +172,28 @@ export const INDICADORES_MAPA: IndicadorMapa[] = [
     tipo: "faixas",
     rotulo: "Vacinas das crianças na meta",
     ajuda:
-      "Quantas de 7 vacinas do calendário infantil bateram a meta do Ministério da Saúde em 2022, o último ano publicado por município em formato aberto (SI-PNI).",
+      "Quantas de 7 vacinas do calendário infantil bateram a meta do Ministério da Saúde em 2022, o último ano publicado por município em formato aberto (SI-PNI). Cidade sem as 7 vacinas na base fica sem dado.",
     faixas: [
       { rotulo: "0 ou 1", degrau: 0 },
       { rotulo: "2 ou 3", degrau: 1 },
       { rotulo: "4 ou 5", degrau: 2 },
       { rotulo: "6", degrau: 3 },
-      { rotulo: "Todas", degrau: 4 },
+      { rotulo: "Todas as 7", degrau: 4 },
     ],
-    resumo: "com 6 ou mais vacinas na meta",
+    resumo: "com 6 ou 7 vacinas na meta",
     faixa: (m) => {
       const n = num(m.vacinasNaMeta);
-      const total = num(m.vacinasTotal);
-      if (n === null || !total) return null;
-      if (n >= total) return 4;
-      if (n === total - 1) return 3;
+      // Contagem absoluta, como na legenda; cidade com vacina faltando na base não entra.
+      if (n === null || num(m.vacinasTotal) !== VACINAS_TOTAL) return null;
+      if (n >= 7) return 4;
+      if (n === 6) return 3;
       return n >= 4 ? 2 : n >= 2 ? 1 : 0;
     },
     texto: (m) => {
       const n = num(m.vacinasNaMeta);
-      const total = num(m.vacinasTotal);
-      return n === null || !total ? null : `${n} de ${total}`;
+      return n === null || num(m.vacinasTotal) !== VACINAS_TOTAL
+        ? null
+        : `${n} de ${VACINAS_TOTAL}`;
     },
   },
   {

@@ -75,6 +75,16 @@ class AplicarTest(unittest.TestCase):
         self.assertEqual(idx["metadata"]["vacinasAno"], 2022)
         self.assertEqual(len(idx["fontesDados"]), 2)
 
+    def test_indices_com_a_mesma_lista_de_colunas(self):
+        compartilhada = ["codigoIbge", "nome", "uf"]
+        a, b = self.indice(), self.indice()
+        a["colunas"]["municipio"] = b["colunas"]["municipio"] = compartilhada
+        resultados.aplicar_indice(a, IDEB, VACINAS)
+        resultados.aplicar_indice(b, IDEB, VACINAS)
+        self.assertEqual(compartilhada, ["codigoIbge", "nome", "uf"])
+        for idx in (a, b):
+            self.assertEqual(idx["municipios"][0], ["1100015", "Alta Floresta D'Oeste", "RO", 5.6, None, 1, 2, 10.0, 20.0])
+
     def test_detalhe(self):
         det = {"codigoIbge": "1100015", "saude": {"mortalidadeInfantil": {}}}
         resultados.aplicar_detalhe(det, IDEB, VACINAS)

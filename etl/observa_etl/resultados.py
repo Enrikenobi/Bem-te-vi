@@ -22,7 +22,9 @@ COLUNAS = ["idebIniciais", "idebFinais", "vacinasNaMeta", "vacinasTotal"]
 
 def _colunas(indice: dict) -> list[int]:
     """Garante as colunas no índice (uma vez só) e devolve a posição de cada uma."""
-    colunas = indice["colunas"]["municipio"]
+    # Cópia: o publicar usa a mesma lista COLUNAS_MUNICIPIO em todos os índices, e estender a
+    # lista compartilhada mudaria o cabeçalho dos outros índices sem mexer nas linhas deles.
+    colunas = indice["colunas"]["municipio"] = list(indice["colunas"]["municipio"])
     for nome in COLUNAS:
         if nome not in colunas:
             pos = len(colunas)
