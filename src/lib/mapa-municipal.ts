@@ -2,7 +2,7 @@ import { formatReais } from "@/lib/format";
 import type { Municipio } from "@/lib/observa-data";
 
 // Indicadores do mapa por cidade. Todos vêm do índice oficial (SICONFI, Tesouro, DATASUS,
-// emendas): nada estimado. Cidade sem o dado fica hachurada no mapa.
+// INEP, SI-PNI, emendas): nada estimado. Cidade sem o dado fica hachurada no mapa.
 
 export type Faixa = {
   /** Texto da legenda. */
@@ -145,6 +145,54 @@ export const INDICADORES_MAPA: IndicadorMapa[] = [
       "Mortes de bebês com menos de 1 ano por mil nascidos vivos, somando 2022 a 2024 (DATASUS). Em cidade pequena, poucos casos mudam muito a taxa.",
     valor: (m) => (num(m.mortInfantilNascidos) ? num(m.mortInfantil) : null),
     formatar: (v) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por mil`,
+  },
+  {
+    id: "idebIniciais",
+    tipo: "continuo",
+    rotulo: "IDEB, anos iniciais",
+    ajuda:
+      "Nota das escolas da prefeitura do 1º ao 5º ano na última edição do IDEB (INEP), de 0 a 10. Junta a prova do Saeb com a aprovação.",
+    valor: (m) => num(m.idebIniciais),
+    formatar: (v) =>
+      v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  },
+  {
+    id: "idebFinais",
+    tipo: "continuo",
+    rotulo: "IDEB, anos finais",
+    ajuda:
+      "Nota das escolas da prefeitura do 6º ao 9º ano na última edição do IDEB (INEP). Em muitas cidades essa etapa fica com o estado e a cidade aparece sem dado.",
+    valor: (m) => num(m.idebFinais),
+    formatar: (v) =>
+      v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  },
+  {
+    id: "vacinas",
+    tipo: "faixas",
+    rotulo: "Vacinas das crianças na meta",
+    ajuda:
+      "Quantas de 7 vacinas do calendário infantil bateram a meta do Ministério da Saúde em 2022, o último ano publicado por município em formato aberto (SI-PNI).",
+    faixas: [
+      { rotulo: "0 ou 1", degrau: 0 },
+      { rotulo: "2 ou 3", degrau: 1 },
+      { rotulo: "4 ou 5", degrau: 2 },
+      { rotulo: "6", degrau: 3 },
+      { rotulo: "Todas", degrau: 4 },
+    ],
+    resumo: "com 6 ou mais vacinas na meta",
+    faixa: (m) => {
+      const n = num(m.vacinasNaMeta);
+      const total = num(m.vacinasTotal);
+      if (n === null || !total) return null;
+      if (n >= total) return 4;
+      if (n === total - 1) return 3;
+      return n >= 4 ? 2 : n >= 2 ? 1 : 0;
+    },
+    texto: (m) => {
+      const n = num(m.vacinasNaMeta);
+      const total = num(m.vacinasTotal);
+      return n === null || !total ? null : `${n} de ${total}`;
+    },
   },
   {
     id: "emendas",
