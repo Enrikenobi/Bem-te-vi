@@ -42,7 +42,7 @@ import {
 } from "@/hooks/use-observa-data";
 import { formatCnpj } from "@/lib/api/contracts-cotas";
 import { type CasoLimite, type Inciso, linkContratoPncp } from "@/lib/api/contracts-limite";
-import { contagem, formatDateBR, formatNum, formatReais } from "@/lib/format";
+import { contagem, formatBRL, formatDateBR, formatNum, formatReais } from "@/lib/format";
 import { municipioPathParam } from "@/lib/municipio-url";
 
 export const Route = createFileRoute("/limite-dispensa")({
@@ -101,7 +101,7 @@ function Grafico({ faixas, limite }: { faixas: Array<[number, number, number]>; 
             stroke="var(--foreground)"
             strokeDasharray="4 3"
             label={{
-              value: `Limite: ${formatReais(limite)}`,
+              value: `Limite: ${formatBRL(limite)}`,
               position: "top",
               fill: "var(--foreground)",
               fontSize: 11,
@@ -129,8 +129,8 @@ function Caso({ c }: { c: CasoLimite }) {
       </div>
       <p className="text-xs text-muted-foreground">
         {contagem(c.contratos.length, "contrato", "contratos")} entre 90% e 100% do limite de{" "}
-        {formatReais(c.limite)} ({ROTULO_INCISO[c.inciso].toLowerCase()}), {c.dispensas} por
-        dispensa de licitação pelo valor segundo o PNCP.
+        {formatBRL(c.limite)} ({ROTULO_INCISO[c.inciso].toLowerCase()}), {c.dispensas} por dispensa
+        de licitação pelo valor segundo o PNCP.
       </p>
       <ul className="flex flex-col gap-1.5 border-l-2 border-border pl-3">
         {c.contratos.map((k) => {
@@ -138,7 +138,7 @@ function Caso({ c }: { c: CasoLimite }) {
           return (
             <li key={k.contrato} className="flex flex-col text-xs">
               <span className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-numeric font-semibold">{formatReais(k.valor)}</span>
+                <span className="font-numeric font-semibold">{formatBRL(k.valor)}</span>
                 {k.data && <span className="text-muted-foreground">{formatDateBR(k.data)}</span>}
                 <span className="text-muted-foreground">
                   {k.modalidade ?? "modalidade não informada"}
@@ -249,7 +249,7 @@ function LimitePage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <KpiCard
               label={`Limite em ${ano} (compras e serviços)`}
-              value={formatReais(r.limites.II)}
+              value={formatBRL(r.limites.II)}
               hint={`obras e engenharia: ${formatReais(r.limites.I)}`}
               icon={Layers}
             />

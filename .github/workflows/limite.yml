@@ -9,10 +9,6 @@ on:
     # Dia 15 de cada mês, depois dos sinais (dia 13) e dos fornecedores (dia 14).
     - cron: "0 9 15 * *"
   workflow_dispatch:
-  # TEMPORÁRIO: roda a carga na branch do PR. Sai antes do merge.
-  push:
-    branches: [claude/project-thread-4bxwld]
-    paths: [etl/observa_etl/limite.py, .github/workflows/limite.yml]
 
 permissions:
   contents: write
