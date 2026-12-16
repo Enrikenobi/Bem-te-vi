@@ -81,14 +81,13 @@ const GrupoUf = memo(function GrupoUf({
   caminhos: Record<string, string>;
   visivel: boolean;
 }) {
-  const html = useMemo(() => svgDosCaminhos(ids, caminhos), [ids, caminhos]);
-  return (
-    <g
-      data-uf={sigla}
-      display={visivel ? undefined : "none"}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
+  const ref = useRef<SVGGElement>(null);
+  // innerHTML direto: o React troca o conteúdo de um <g> removendo filho por filho, o que
+  // custava dezenas de ms ao trocar a malha simples pela detalhada de um estado grande.
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.innerHTML = svgDosCaminhos(ids, caminhos);
+  }, [ids, caminhos]);
+  return <g ref={ref} data-uf={sigla} display={visivel ? undefined : "none"} />;
 });
 
 export function MapaMunicipios({
@@ -299,7 +298,10 @@ export function MapaMunicipios({
     // O mapa ocupa a altura que a página der (className) e nunca vaza da caixa, nem com zoom.
     <div
       ref={wrapRef}
-      className={cn("relative h-[60vh] min-h-[300px] w-full overflow-hidden", className)}
+      className={cn(
+        "relative h-[60vh] min-h-[300px] w-full overflow-hidden [contain:strict]",
+        className,
+      )}
     >
       <svg
         ref={svgRef}

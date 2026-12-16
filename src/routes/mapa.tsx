@@ -267,7 +267,11 @@ function MapaPage() {
             <Card className="min-w-0 p-4 md:p-5">
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-display text-base font-semibold md:text-lg">
+                  <h2
+                    id="mapa-titulo"
+                    tabIndex={-1}
+                    className="font-display text-base font-semibold outline-none md:text-lg"
+                  >
                     {indicador.rotulo}
                     {uf ? ` · ${UF_NOME[uf] ?? uf}` : ""}
                   </h2>
@@ -398,6 +402,10 @@ function MapaPage() {
                           key={linha.uf}
                           type="button"
                           onClick={() => {
+                            // A lista de estados some com o clique: tirar o foco do botão antes
+                            // evita o navegador recalcular a página inteira ao remover o
+                            // elemento focado. O foco vai para o título do mapa.
+                            document.getElementById("mapa-titulo")?.focus({ preventScroll: true });
                             mudar({ uf: linha.uf, cid: null });
                           }}
                           className="grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted"
