@@ -6,17 +6,10 @@ on:
 jobs:
   sonda:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Sonda
         run: python etl/scripts/sonda.py
-      - name: IDEB 2025 (INEP)
-        continue-on-error: true
-        run: |
-          bash etl/scripts/baixar_ideb.sh 2025 work/ideb || true
-          bash etl/scripts/baixar_ideb.sh 2023 work/ideb23 || true
-          ls -la work/ideb work/ideb23 || true
-          for z in work/ideb/*.zip; do unzip -l "$z"; done || true
