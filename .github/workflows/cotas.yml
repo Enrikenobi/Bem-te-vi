@@ -9,13 +9,15 @@ on:
     # Dia 16 de cada mês (as Casas publicam as notas com algumas semanas de atraso).
     - cron: "0 9 16 * *"
   workflow_dispatch:
-  # TEMPORÁRIO: roda a carga na branch do PR. Sai antes do merge.
-  push:
-    branches: [claude/project-thread-4bxwld]
-    paths: [etl/observa_etl/cotas.py, .github/workflows/cotas.yml]
+    inputs:
+      reusar_run:
+        description: "Id de uma execução anterior (até 7 dias): reaproveita as notas e a Receita dela e só refaz o cruzamento. Vazio = carga completa."
+        type: string
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: cotas-${{ github.ref }}
@@ -23,6 +25,7 @@ concurrency:
 
 jobs:
   preparar:
+    if: ${{ !inputs.reusar_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -96,7 +99,7 @@ jobs:
 
   publicar:
     needs: [preparar, receita]
-    if: ${{ always() && needs.preparar.result == 'success' }}
+    if: ${{ always() && (needs.receita.result == 'success' || needs.preparar.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -107,14 +110,32 @@ jobs:
         with:
           python-version: "3.12"
       - uses: actions/download-artifact@v4
+        if: ${{ needs.preparar.result != 'skipped' }}
         with:
           path: work/
           pattern: cotas-*
           merge-multiple: true
 
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.preparar.result == 'skipped' }}
+        with:
+          path: work/
+          pattern: cotas-*
+          merge-multiple: true
+          run-id: ${{ inputs.reusar_run }}
+          github-token: ${{ github.token }}
+
+      - name: Versão da Receita
+        run: echo "MES=${{ needs.preparar.outputs.mes }}" >> "$GITHUB_ENV"
+
+      - name: Versão da Receita (execução reaproveitada)
+        if: ${{ needs.preparar.result == 'skipped' }}
+        run: echo "MES=$(python -m observa_etl.cotas mes)" >> "$GITHUB_ENV"
+        working-directory: etl
+
       - name: Cruzar e gravar
         working-directory: etl
-        run: python -m observa_etl.cotas publicar --work ../work --out-dir ../public/data/v2/cotas --mes "${{ needs.preparar.outputs.mes }}"
+        run: python -m observa_etl.cotas publicar --work ../work --out-dir ../public/data/v2/cotas --mes "$MES"
 
       - name: Commit
         run: |
