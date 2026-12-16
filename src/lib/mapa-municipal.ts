@@ -158,6 +158,47 @@ export const INDICADORES_MAPA: IndicadorMapa[] = [
     },
     formatar: (v) => formatReais(v),
   },
+  {
+    id: "pibPerCapita",
+    tipo: "continuo",
+    rotulo: "PIB por habitante",
+    ajuda: "Riqueza produzida na cidade no ano (IBGE), dividida pela população.",
+    valor: (m) => num(m.pibPerCapita),
+    formatar: (v) => formatReais(v),
+  },
+  {
+    id: "saude",
+    tipo: "continuo",
+    rotulo: "Aplicado em saúde",
+    ajuda:
+      "Parte da receita de impostos aplicada em saúde, no relatório do fim do ano (RREO). O mínimo da lei é 15%.",
+    valor: (m) => num(m.saudePct),
+    formatar: (v) => pct(v, 1),
+  },
+  {
+    id: "educacao",
+    tipo: "continuo",
+    rotulo: "Aplicado em educação",
+    ajuda:
+      "Parte da receita de impostos aplicada em educação, no relatório do fim do ano (RREO). O mínimo da lei é 25%.",
+    valor: (m) => num(m.educacaoPct),
+    formatar: (v) => pct(v, 1),
+  },
+  {
+    id: "shows",
+    tipo: "continuo",
+    rotulo: "Shows por habitante",
+    ajuda:
+      "Contratos de shows (inexigibilidade para artista) publicados no PNCP no ano, divididos pela população. Cidade pequena só é obrigada a publicar no PNCP a partir de 2027.",
+    valor: (m) => {
+      const s = num(m.shows);
+      return s === null || !m.populacao ? null : (s * 1e6) / m.populacao;
+    },
+    formatar: (v) =>
+      v < 10
+        ? `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        : formatReais(v),
+  },
 ];
 
 export function indicadorPorId(id: string): IndicadorMapa {
