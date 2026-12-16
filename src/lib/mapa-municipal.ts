@@ -33,6 +33,8 @@ export type IndicadorFaixas = Base & {
   faixa: (m: Municipio) => number | null;
   /** Texto do valor exato no tooltip. */
   texto: (m: Municipio) => string | null;
+  /** Valor exato para ordenar as listas dentro da mesma faixa (quando existe). */
+  numero?: (m: Municipio) => number | null;
 };
 
 export type IndicadorMapa = IndicadorContinuo | IndicadorFaixas;
@@ -43,6 +45,9 @@ const num = (v: number | null | undefined) =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
 
 const LIMITE_PESSOAL = 54;
+// Gasto com pessoal maior que a receita corrente líquida inteira não fecha: é erro no que a
+// prefeitura declarou ao Tesouro (27 casos em 2025, até 857%). Fica sem cor no mapa.
+const PESSOAL_MAXIMO = 100;
 const CAPAG_ORDEM = ["A+", "A", "B+", "B", "C", "D"];
 
 export const INDICADORES_MAPA: IndicadorMapa[] = [
@@ -94,7 +99,7 @@ export const INDICADORES_MAPA: IndicadorMapa[] = [
     tipo: "faixas",
     rotulo: "Gasto com pessoal",
     ajuda:
-      "Despesa com pessoal sobre a receita corrente líquida, no relatório de gestão fiscal do fim do ano. O limite da Lei de Responsabilidade Fiscal é 54%.",
+      "Despesa com pessoal sobre a receita corrente líquida, no relatório de gestão fiscal do fim do ano. O limite da Lei de Responsabilidade Fiscal é 54%. Acima de 100% é valor fora do padrão no que a prefeitura declarou e fica de fora do mapa.",
     faixas: [
       { rotulo: "Até 45%", degrau: 0 },
       { rotulo: "45% a 48,6%", degrau: 1 },
@@ -104,7 +109,7 @@ export const INDICADORES_MAPA: IndicadorMapa[] = [
     resumo: "acima de 48,6% (alerta ou limite)",
     faixa: (m) => {
       const p = num(m.pessoalPct);
-      if (p === null) return null;
+      if (p === null || p > PESSOAL_MAXIMO) return null;
       if (p > LIMITE_PESSOAL) return 3;
       if (p > LIMITE_PESSOAL * 0.9) return 2;
       if (p > 45) return 1;
@@ -112,8 +117,10 @@ export const INDICADORES_MAPA: IndicadorMapa[] = [
     },
     texto: (m) => {
       const p = num(m.pessoalPct);
-      return p === null ? null : pct(p, 1);
+      if (p === null) return null;
+      return p > PESSOAL_MAXIMO ? `${pct(p, 1)} (fora do padrão)` : pct(p, 1);
     },
+    numero: (m) => num(m.pessoalPct),
   },
   {
     id: "capag",
@@ -249,12 +256,13 @@ export function classificar(indicador: IndicadorMapa, municipios: Municipio[]): 
   const ordem = new Map<string, number>();
   if (indicador.tipo === "faixas") {
     for (const m of municipios) {
+      // O texto vale mesmo sem cor: um valor fora do padrão aparece escrito, mas não pinta o mapa.
+      const t = indicador.texto(m);
+      if (t) textos.set(m.id, t);
       const f = indicador.faixa(m);
       if (f === null) continue;
       degraus.set(m.id, indicador.faixas[f].degrau);
-      ordem.set(m.id, f);
-      const t = indicador.texto(m);
-      if (t) textos.set(m.id, t);
+      ordem.set(m.id, indicador.numero?.(m) ?? f);
     }
     return { degraus, textos, legenda: indicador.faixas, ordem };
   }

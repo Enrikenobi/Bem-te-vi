@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import { z } from "zod";
 import { ArrowLeft, ArrowRight, Info } from "lucide-react";
 
@@ -104,7 +104,9 @@ function resumoEstados(indicador: IndicadorMapa, municipios: Municipio[]): Linha
 
 function Legenda({ classificacao }: { classificacao: ReturnType<typeof classificar> }) {
   return (
-    <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+    // Na tela grande a legenda flutua no canto do mapa (sobra espaço dos lados do Brasil) e o
+    // mapa ganha a altura que ela ocupava embaixo.
+    <ul className="pointer-events-none mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground lg:absolute lg:bottom-3 lg:left-3 lg:mt-0 lg:max-w-[240px] lg:flex-col lg:items-start lg:gap-y-1.5 lg:rounded-lg lg:border lg:border-border/60 lg:bg-card/90 lg:p-3 lg:backdrop-blur">
       {classificacao.legenda.map((faixa) => (
         <li key={faixa.rotulo} className="flex items-center gap-1.5">
           <span
@@ -196,7 +198,7 @@ function MapaPage() {
       <PageHeader
         title="Mapa das cidades"
         eyebrow="As 5.570 cidades do Brasil, com dados oficiais"
-        description="Escolha o que quer ver e passe o mouse (ou toque) numa cidade. Clique para aproximar o estado e ver os números da cidade. Cidade hachurada não tem o dado na fonte oficial: nada aqui é estimado."
+        description="Clique num estado para aproximar e numa cidade para ver os números dela. Hachurado é cidade sem o dado na fonte oficial: nada aqui é estimado."
       />
 
       <DataFreshness source={source} onRetry={retry} />
@@ -219,9 +221,9 @@ function MapaPage() {
 
       {!carregando && !error && malha.data && comCodigo.length > 0 && (
         <>
-          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,320px)_minmax(0,240px)_minmax(0,280px)]">
             <Select value={indicadorId} onValueChange={setIndicadorId}>
-              <SelectTrigger className="h-10 w-full md:w-[300px]" aria-label="O que o mapa mostra">
+              <SelectTrigger className="h-10 w-full" aria-label="O que o mapa mostra">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -240,7 +242,7 @@ function MapaPage() {
                 mudar({ uf: v === "BR" ? null : v, cid: null });
               }}
             >
-              <SelectTrigger className="h-10 w-full md:w-[220px]" aria-label="Estado">
+              <SelectTrigger className="h-10 w-full" aria-label="Estado">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -257,15 +259,19 @@ function MapaPage() {
               value={selecionado ?? ""}
               onChange={escolherCidade}
               placeholder="Buscar uma cidade"
-              className="h-10 w-full md:w-[260px]"
+              className="h-10 w-full sm:col-span-2 lg:col-span-1"
             />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <Card className="min-w-0 p-4 md:p-6">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+            <Card className="min-w-0 p-4 md:p-5">
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-display text-lg font-semibold">
+                  <h2
+                    id="mapa-titulo"
+                    tabIndex={-1}
+                    className="font-display text-base font-semibold outline-none md:text-lg"
+                  >
                     {indicador.rotulo}
                     {uf ? ` · ${UF_NOME[uf] ?? uf}` : ""}
                   </h2>
@@ -287,18 +293,22 @@ function MapaPage() {
                   </Button>
                 )}
               </div>
-              <MapaMunicipios
-                malha={malha.data}
-                degraus={classificacao.degraus}
-                textos={classificacao.textos}
-                nomes={nomes}
-                indicador={indicador.rotulo}
-                uf={uf}
-                selecionado={selecionado}
-                onSelecionar={setSelecionado}
-                onEstadoECidade={(u, id) => mudar({ uf: u, cid: id })}
-              />
-              <Legenda classificacao={classificacao} />
+              <div className="relative">
+                <MapaMunicipios
+                  malha={malha.data}
+                  degraus={classificacao.degraus}
+                  textos={classificacao.textos}
+                  nomes={nomes}
+                  indicador={indicador.rotulo}
+                  uf={uf}
+                  selecionado={selecionado}
+                  onSelecionar={setSelecionado}
+                  onEstadoECidade={(u, id) => mudar({ uf: u, cid: id })}
+                  // Na tela grande, rolando só o título, o cartão do mapa cabe inteiro na janela.
+                  className="h-[min(62vh,100vw)] lg:h-[calc(100vh-13rem)] lg:min-h-[480px]"
+                />
+                <Legenda classificacao={classificacao} />
+              </div>
               <p className="mt-3 text-xs text-muted-foreground">
                 {comDadoNoRecorte.toLocaleString("pt-BR")} de{" "}
                 {totalNoRecorte.toLocaleString("pt-BR")} cidades com o dado
@@ -365,30 +375,14 @@ function MapaPage() {
                       Cidades de {UF_NOME[uf] ?? uf}, do maior para o menor
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="max-h-[520px] space-y-0.5 overflow-y-auto pr-1 text-sm">
-                    {doEstado.map((m, i) => {
-                      const ativo = m.id === selecionado;
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          aria-pressed={ativo}
-                          onClick={() => setSelecionado(ativo ? null : m.id)}
-                          className={
-                            "grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted " +
-                            (ativo ? "bg-accent" : "")
-                          }
-                        >
-                          <span className="font-numeric text-xs text-muted-foreground">
-                            {i + 1}º
-                          </span>
-                          <span className="truncate">{m.nome}</span>
-                          <span className="font-numeric text-xs font-semibold tabular-nums">
-                            {classificacao.textos.get(m.id)}
-                          </span>
-                        </button>
-                      );
-                    })}
+                  <CardContent className="max-h-[520px] space-y-0.5 overflow-y-auto pr-1 text-sm lg:max-h-[calc(100vh-22rem)]">
+                    <ListaDoEstado
+                      key={`${uf}-${indicadorId}`}
+                      cidades={doEstado}
+                      textos={classificacao.textos}
+                      selecionado={selecionado}
+                      onEscolher={setSelecionado}
+                    />
                   </CardContent>
                 </Card>
               ) : (
@@ -400,7 +394,7 @@ function MapaPage() {
                         : "Cidade típica de cada estado (mediana)"}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="max-h-[520px] space-y-0.5 overflow-y-auto pr-1 text-sm">
+                  <CardContent className="max-h-[520px] space-y-0.5 overflow-y-auto pr-1 text-sm lg:max-h-[calc(100vh-22rem)]">
                     {estados.map((linha, i) => {
                       const topo = estados[0]?.valor || 1;
                       return (
@@ -408,6 +402,10 @@ function MapaPage() {
                           key={linha.uf}
                           type="button"
                           onClick={() => {
+                            // A lista de estados some com o clique: tirar o foco do botão antes
+                            // evita o navegador recalcular a página inteira ao remover o
+                            // elemento focado. O foco vai para o título do mapa.
+                            document.getElementById("mapa-titulo")?.focus({ preventScroll: true });
                             mudar({ uf: linha.uf, cid: null });
                           }}
                           className="grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted"
@@ -445,3 +443,58 @@ function MapaPage() {
     </div>
   );
 }
+
+// Estados grandes têm centenas de cidades (MG, 853): desenhar todas de uma vez travava o clique.
+// A lista começa com as primeiras e cresce sob demanda.
+const LOTE_LISTA = 60;
+
+const ListaDoEstado = memo(function ListaDoEstado({
+  cidades,
+  textos,
+  selecionado,
+  onEscolher,
+}: {
+  cidades: Municipio[];
+  textos: Map<string, string>;
+  selecionado: string | null;
+  onEscolher: (id: string | null) => void;
+}) {
+  const indiceSelecionado = selecionado ? cidades.findIndex((m) => m.id === selecionado) : -1;
+  const [limite, setLimite] = useState(LOTE_LISTA);
+  const visivel = Math.max(limite, indiceSelecionado + 1);
+  return (
+    <>
+      {cidades.slice(0, visivel).map((m, i) => {
+        const ativo = m.id === selecionado;
+        return (
+          <button
+            key={m.id}
+            type="button"
+            aria-pressed={ativo}
+            onClick={() => onEscolher(ativo ? null : m.id)}
+            className={
+              "grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted " +
+              (ativo ? "bg-accent" : "")
+            }
+          >
+            <span className="font-numeric text-xs text-muted-foreground">{i + 1}º</span>
+            <span className="truncate">{m.nome}</span>
+            <span className="font-numeric text-xs font-semibold tabular-nums">
+              {textos.get(m.id)}
+            </span>
+          </button>
+        );
+      })}
+      {visivel < cidades.length ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-1 w-full"
+          onClick={() => setLimite((l) => Math.max(l, indiceSelecionado + 1) + 200)}
+        >
+          Mostrar mais ({cidades.length - visivel} restantes)
+        </Button>
+      ) : null}
+    </>
+  );
+});

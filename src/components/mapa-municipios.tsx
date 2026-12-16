@@ -4,6 +4,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -53,34 +54,40 @@ type Props = {
   className?: string;
 };
 
-// Os caminhos das cidades só mudam com a malha e o estado em foco; a cor muda com o indicador.
-const Cidades = memo(function Cidades({
+// Desempenho: são 5.570 caminhos. Cada estado vira um <g> com os caminhos já montados como
+// texto (o navegador monta o SVG bem mais rápido que o React elemento a elemento), e a cor
+// é aplicada direto no DOM. Trocar de indicador só repinta; abrir um estado só esconde os
+// outros grupos e troca os caminhos daquele estado pela versão detalhada.
+const SIGLAS = Object.keys(UF_CODIGO);
+
+function svgDosCaminhos(ids: string[], caminhos: Record<string, string>) {
+  let html = "";
+  for (const id of ids) {
+    const d = caminhos[id];
+    // d só tem números, espaços e as letras M, l, h, v, z (gerado pelo script do mapa).
+    if (d) html += `<path data-id="${id}" d="${d}" vector-effect="non-scaling-stroke"/>`;
+  }
+  return html;
+}
+
+const GrupoUf = memo(function GrupoUf({
+  sigla,
   ids,
-  caminhoDe,
-  degraus,
+  caminhos,
+  visivel,
 }: {
+  sigla: string;
   ids: string[];
-  caminhoDe: (id: string) => string | undefined;
-  degraus: Map<string, number>;
+  caminhos: Record<string, string>;
+  visivel: boolean;
 }) {
-  return (
-    <g>
-      {ids.map((id) => {
-        const degrau = degraus.get(id);
-        return (
-          <path
-            key={id}
-            d={caminhoDe(id)}
-            data-id={id}
-            fill={degrau === undefined ? "url(#mapa-sem-dado)" : DEGRAUS[degrau]}
-            stroke="var(--card)"
-            strokeWidth={0.35}
-            vectorEffect="non-scaling-stroke"
-          />
-        );
-      })}
-    </g>
-  );
+  const ref = useRef<SVGGElement>(null);
+  // innerHTML direto: o React troca o conteúdo de um <g> removendo filho por filho, o que
+  // custava dezenas de ms ao trocar a malha simples pela detalhada de um estado grande.
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.innerHTML = svgDosCaminhos(ids, caminhos);
+  }, [ids, caminhos]);
+  return <g ref={ref} data-uf={sigla} display={visivel ? undefined : "none"} />;
 });
 
 export function MapaMunicipios({
@@ -120,12 +127,24 @@ export function MapaMunicipios({
     setVista(IDENTIDADE);
   }, [uf]);
 
-  const ids = useMemo(() => {
-    const todos = Object.keys(malha.municipios);
-    if (!uf) return todos;
-    const prefixo = UF_CODIGO[uf];
-    return todos.filter((id) => id.startsWith(prefixo));
-  }, [malha, uf]);
+  const idsPorUf = useMemo(() => {
+    const porUf: Record<string, string[]> = {};
+    for (const sigla of SIGLAS) porUf[sigla] = [];
+    const sigla = Object.fromEntries(SIGLAS.map((s) => [UF_CODIGO[s], s]));
+    for (const id of Object.keys(malha.municipios)) porUf[sigla[id.slice(0, 2)]]?.push(id);
+    return porUf;
+  }, [malha]);
+
+  // Cor de cada cidade, direto no DOM: repintar 5.570 caminhos assim leva poucos ms.
+  const camadaRef = useRef<SVGGElement>(null);
+  useLayoutEffect(() => {
+    const camada = camadaRef.current;
+    if (!camada) return;
+    for (const el of camada.querySelectorAll<SVGPathElement>("path[data-id]")) {
+      const degrau = degraus.get(el.dataset.id ?? "");
+      el.setAttribute("fill", degrau === undefined ? "url(#mapa-sem-dado)" : DEGRAUS[degrau]);
+    }
+  }, [degraus, idsPorUf, uf, detalhe.data]);
 
   const caixa = useMemo((): [number, number, number, number] => {
     const c = uf && malha.estados[uf] ? caixaDoCaminho(malha.estados[uf]) : null;
@@ -268,6 +287,7 @@ export function MapaMunicipios({
 
   const hovered = hover ? nomes.get(hover.id) : null;
   const largura = wrapRef.current?.clientWidth ?? 0;
+  const alturaMapa = wrapRef.current?.clientHeight ?? 0;
   const destaque = [selecionado, hover?.id].filter(
     (id, i, arr): id is string => !!id && !!malha.municipios[id] && arr.indexOf(id) === i,
   );
@@ -276,11 +296,18 @@ export function MapaMunicipios({
   const fora = zoomado || Math.abs(vista.x) > 0.5 || Math.abs(vista.y) > 0.5;
 
   return (
-    <div ref={wrapRef} className={cn("relative w-full", className)}>
+    // O mapa ocupa a altura que a página der (className) e nunca vaza da caixa, nem com zoom.
+    <div
+      ref={wrapRef}
+      className={cn(
+        "relative h-[60vh] min-h-[300px] w-full overflow-hidden [contain:strict]",
+        className,
+      )}
+    >
       <svg
         ref={svgRef}
         viewBox={viewBox}
-        className="mx-auto block h-auto max-h-[72vh] w-full cursor-pointer select-none"
+        className="block h-full w-full cursor-pointer select-none overflow-hidden"
         // Sem zoom, o dedo ainda rola a página; com zoom, arrastar e pinçar movem o mapa.
         style={{ touchAction: zoomado ? "none" : "pan-y" }}
         onPointerDown={onPointerDown}
@@ -325,7 +352,22 @@ export function MapaMunicipios({
             transition: animar ? "transform 300ms cubic-bezier(.2,.7,.2,1)" : "none",
           }}
         >
-          <Cidades ids={ids} caminhoDe={caminhoDe} degraus={degraus} />
+          <g
+            ref={camadaRef}
+            stroke="var(--card)"
+            strokeWidth={uf ? 0.6 : 0.35}
+            strokeLinejoin="round"
+          >
+            {SIGLAS.map((sigla) => (
+              <GrupoUf
+                key={sigla}
+                sigla={sigla}
+                ids={idsPorUf[sigla]}
+                caminhos={sigla === uf && detalhe.data ? detalhe.data : malha.municipios}
+                visivel={!uf || sigla === uf}
+              />
+            ))}
+          </g>
           <g pointerEvents="none" fill="none" stroke="var(--foreground)" strokeOpacity={0.55}>
             {(uf ? [uf] : Object.keys(malha.estados)).map((sigla) => (
               <path
@@ -403,7 +445,9 @@ export function MapaMunicipios({
           className="pointer-events-none absolute z-10 min-w-44 max-w-64 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-[var(--shadow-card)]"
           style={{
             left: Math.min(hover.x + 14, Math.max(largura - 220, 0)),
-            top: hover.y + 14,
+            // Perto da borda de baixo a dica abre para cima: o contêiner corta o que vaza.
+            top: hover.y > alturaMapa - 110 ? hover.y - 14 : hover.y + 14,
+            transform: hover.y > alturaMapa - 110 ? "translateY(-100%)" : undefined,
           }}
         >
           <div className="font-semibold">
