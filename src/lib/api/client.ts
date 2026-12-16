@@ -10,6 +10,7 @@ import {
   emendasResumoSchema,
 } from "@/lib/api/contracts-emendas";
 import { cotaParlamentarSchema, cotasResumoSchema } from "@/lib/api/contracts-cotas";
+import { limiteMunicipioSchema, limiteResumoSchema } from "@/lib/api/contracts-limite";
 import { politicaMunicipioSchema, politicaResumoSchema } from "@/lib/api/contracts-politica";
 import { fornecedoresMunicipioSchema, sinaisMunicipioSchema } from "@/lib/api/contracts-sinais";
 import { contratosNacionalSchema } from "@/lib/api/contracts-v2";
@@ -138,5 +139,22 @@ export const observaApi = {
     return cotaParlamentarSchema.parse(
       await fetchJson(`/cotas/parlamentares/${chave}.json`, options),
     );
+  },
+  async getLimiteResumo(options?: FetchOptions) {
+    return limiteResumoSchema.parse(await fetchJson("/sinais/limite/resumo.json", options));
+  },
+  // Cidade sem caso não tem arquivo: devolve null em vez de erro.
+  async getLimiteMunicipio(codigoIbge: string, options?: FetchOptions) {
+    if (!/^\d{7}$/.test(codigoIbge)) {
+      throw new ApiError("Código IBGE inválido.", 400, null);
+    }
+    try {
+      return limiteMunicipioSchema.parse(
+        await fetchJson(`/sinais/limite/municipios/${codigoIbge}.json`, options),
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
   },
 };

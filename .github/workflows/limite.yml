@@ -1,0 +1,64 @@
+name: ETL contratos perto do limite de dispensa
+
+# Gera public/data/v2/sinais/limite (resumo.json e municipios/{ibge}.json): o histograma nacional
+# dos valores perto do limite de dispensa e, por cidade, os contratos em série com o mesmo
+# fornecedor logo abaixo do limite que o PNCP diz terem sido dispensa. Lê o banco (Neon) e o
+# detalhe de cada contratação no PNCP, guardado no mesmo cache do sinais.yml.
+on:
+  schedule:
+    # Dia 15 de cada mês, depois dos sinais (dia 13) e dos fornecedores (dia 14).
+    - cron: "0 9 15 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: limite-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  limite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testes do ETL
+        working-directory: etl
+        run: python -m unittest discover -s tests -t .
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: work/detalhes.json.gz
+          key: sinais-detalhes-${{ github.run_id }}
+          restore-keys: sinais-detalhes-
+
+      - name: Dependência do banco
+        run: pip install "psycopg[binary]>=3.2"
+
+      - name: Gerar arquivos do site
+        working-directory: etl
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: python -m observa_etl.limite --out-dir ../public/data/v2/sinais/limite --cache ../work/detalhes.json.gz --minutos 240
+
+      # Mesmo prefixo do sinais.yml: as contratações consultadas aqui também servem lá.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: work/detalhes.json.gz
+          key: sinais-detalhes-${{ github.run_id }}
+
+      - name: Gravar dados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A public/data/v2/sinais/limite
+          if git diff --cached --quiet; then echo "Sem mudanças"; exit 0; fi
+          git commit -q -m "data: contratos perto do limite de dispensa"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push && break; sleep 10; done

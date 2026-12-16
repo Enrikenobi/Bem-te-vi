@@ -10,6 +10,7 @@ import {
   emendasResumoSchema,
 } from "@/lib/api/contracts-emendas";
 import { cotaParlamentarSchema, cotasResumoSchema } from "@/lib/api/contracts-cotas";
+import { limiteMunicipioSchema, limiteResumoSchema } from "@/lib/api/contracts-limite";
 import {
   contratosNacionalSchema,
   indiceV2Schema,
@@ -78,3 +79,18 @@ describe.runIf(existsSync(`${pasta}/cotas/resumo.json`))("cota parlamentar publi
     }
   });
 });
+
+describe.runIf(existsSync(`${pasta}/sinais/limite/resumo.json`))(
+  "limite de dispensa publicado",
+  () => {
+    it("resumo.json e amostra de cidades seguem o schema", () => {
+      const r = limiteResumoSchema.safeParse(ler("sinais/limite/resumo.json"));
+      expect(r.success ? [] : r.error.issues.slice(0, 3)).toEqual([]);
+      const arquivos = readdirSync(`${pasta}/sinais/limite/municipios`);
+      for (const f of arquivos.filter((_, i) => i % 25 === 0)) {
+        const m = limiteMunicipioSchema.safeParse(ler(`sinais/limite/municipios/${f}`));
+        expect(m.success ? [] : [f, m.error.issues.slice(0, 3)]).toEqual([]);
+      }
+    });
+  },
+);

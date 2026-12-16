@@ -19,6 +19,7 @@ import { Route as DespesasRouteImport } from './routes/despesas'
 import { Route as FpmRouteImport } from './routes/fpm'
 import { Route as ImpostosRouteImport } from './routes/impostos'
 import { Route as IndicadoresRouteImport } from './routes/indicadores'
+import { Route as LimiteDispensaRouteImport } from './routes/limite-dispensa'
 import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as MetodologiaRouteImport } from './routes/metodologia'
 import { Route as PainelRouteImport } from './routes/painel'
@@ -84,6 +85,11 @@ const ImpostosRoute = ImpostosRouteImport.update({
 const IndicadoresRoute = IndicadoresRouteImport.update({
   id: '/indicadores',
   path: '/indicadores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LimiteDispensaRoute = LimiteDispensaRouteImport.update({
+  id: '/limite-dispensa',
+  path: '/limite-dispensa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MapaRoute = MapaRouteImport.update({
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/fpm': typeof FpmRoute
   '/impostos': typeof ImpostosRoute
   '/indicadores': typeof IndicadoresRoute
+  '/limite-dispensa': typeof LimiteDispensaRoute
   '/mapa': typeof MapaRoute
   '/metodologia': typeof MetodologiaRoute
   '/painel': typeof PainelRoute
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/fpm': typeof FpmRoute
   '/impostos': typeof ImpostosRoute
   '/indicadores': typeof IndicadoresRoute
+  '/limite-dispensa': typeof LimiteDispensaRoute
   '/mapa': typeof MapaRoute
   '/metodologia': typeof MetodologiaRoute
   '/painel': typeof PainelRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/fpm': typeof FpmRoute
   '/impostos': typeof ImpostosRoute
   '/indicadores': typeof IndicadoresRoute
+  '/limite-dispensa': typeof LimiteDispensaRoute
   '/mapa': typeof MapaRoute
   '/metodologia': typeof MetodologiaRoute
   '/painel': typeof PainelRoute
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/fpm'
     | '/impostos'
     | '/indicadores'
+    | '/limite-dispensa'
     | '/mapa'
     | '/metodologia'
     | '/painel'
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
     | '/fpm'
     | '/impostos'
     | '/indicadores'
+    | '/limite-dispensa'
     | '/mapa'
     | '/metodologia'
     | '/painel'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/fpm'
     | '/impostos'
     | '/indicadores'
+    | '/limite-dispensa'
     | '/mapa'
     | '/metodologia'
     | '/painel'
@@ -350,6 +362,7 @@ export interface RootRouteChildren {
   FpmRoute: typeof FpmRoute
   ImpostosRoute: typeof ImpostosRoute
   IndicadoresRoute: typeof IndicadoresRoute
+  LimiteDispensaRoute: typeof LimiteDispensaRoute
   MapaRoute: typeof MapaRoute
   MetodologiaRoute: typeof MetodologiaRoute
   PainelRoute: typeof PainelRoute
@@ -438,6 +451,13 @@ declare module '@tanstack/react-router' {
       path: '/indicadores'
       fullPath: '/indicadores'
       preLoaderRoute: typeof IndicadoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/limite-dispensa': {
+      id: '/limite-dispensa'
+      path: '/limite-dispensa'
+      fullPath: '/limite-dispensa'
+      preLoaderRoute: typeof LimiteDispensaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mapa': {
@@ -566,6 +586,7 @@ const rootRouteChildren: RootRouteChildren = {
   FpmRoute: FpmRoute,
   ImpostosRoute: ImpostosRoute,
   IndicadoresRoute: IndicadoresRoute,
+  LimiteDispensaRoute: LimiteDispensaRoute,
   MapaRoute: MapaRoute,
   MetodologiaRoute: MetodologiaRoute,
   PainelRoute: PainelRoute,

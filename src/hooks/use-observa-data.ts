@@ -667,3 +667,15 @@ export function useCotaParlamentar(chave: string | null) {
     Boolean(chave),
   );
 }
+
+export function useLimiteResumo() {
+  return useEmendasQuery(["limite-resumo"], (signal) => observaApi.getLimiteResumo({ signal }));
+}
+
+export function useLimiteMunicipio(ibge: string | null) {
+  return useEmendasQuery(
+    ["limite-municipio", ibge],
+    (signal) => observaApi.getLimiteMunicipio(ibge as string, { signal }),
+    Boolean(ibge),
+  );
+}

@@ -17,6 +17,7 @@ import {
   HandCoins,
   Receipt,
   Wallet,
+  Gauge,
   Landmark,
   Music,
   Users,
@@ -74,6 +75,7 @@ const groups: Grupo[] = [
     recolhivel: true,
     items: [
       { title: "Contratos das prefeituras", url: "/contratos", icon: FileSignature },
+      { title: "Perto do limite", url: "/limite-dispensa", icon: Gauge },
       { title: "Gasto com shows", url: "/shows", icon: Music },
     ],
   },
