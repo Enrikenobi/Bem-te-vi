@@ -24,7 +24,7 @@ import {
   Github,
   ChevronDown,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { REPO_URL } from "@/lib/site";
 
@@ -42,9 +42,15 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-// Dez itens à vista; as análises de apoio ficam em "Mais análises", fechado por padrão
-// (abre sozinho quando a página atual está lá).
-const groups = [
+// Só o Panorama fica aberto por padrão; os outros grupos abrem com um toque (e sozinhos
+// quando a página atual está neles). A escolha fica salva no navegador.
+type Grupo = {
+  label: string;
+  recolhivel?: boolean;
+  items: Array<{ title: string; url: string; icon: typeof LayoutDashboard }>;
+};
+
+const groups: Grupo[] = [
   {
     label: "Panorama",
     items: [
@@ -55,21 +61,34 @@ const groups = [
     ],
   },
   {
-    label: "Contas Públicas",
+    label: "Contas públicas",
+    recolhivel: true,
     items: [
       { title: "Quem gasta mais", url: "/contas", icon: Scale },
       { title: "Quem financia", url: "/quem-financia", icon: HandCoins },
       { title: "Para onde vai o imposto", url: "/impostos", icon: Receipt },
-      { title: "Quem manda emendas", url: "/emendas", icon: Vote },
-      { title: "Cota de deputados e senadores", url: "/cotas", icon: Wallet },
-      { title: "Contratos", url: "/contratos", icon: FileSignature },
+    ],
+  },
+  {
+    label: "Contratos",
+    recolhivel: true,
+    items: [
+      { title: "Contratos das prefeituras", url: "/contratos", icon: FileSignature },
       { title: "Gasto com shows", url: "/shows", icon: Music },
+    ],
+  },
+  {
+    label: "Políticos",
+    recolhivel: true,
+    items: [
       { title: "Câmaras e eleitos", url: "/camaras", icon: Users },
+      { title: "Quem manda emendas", url: "/emendas", icon: Vote },
+      { title: "Cota parlamentar", url: "/cotas", icon: Wallet },
     ],
   },
   {
     label: "Mais análises",
-    recolhido: true,
+    recolhivel: true,
     items: [
       { title: "Ranking Nacional", url: "/ranking", icon: Trophy },
       { title: "Comparador", url: "/comparador", icon: GitCompare },
@@ -87,10 +106,35 @@ const groups = [
   },
 ];
 
+const CHAVE_GRUPOS = "bemtevi-menu-aberto";
+
+function useGruposAbertos() {
+  const [abertos, setAbertos] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      const salvo = localStorage.getItem(CHAVE_GRUPOS);
+      if (salvo) setAbertos(JSON.parse(salvo));
+    } catch {
+      // localStorage indisponível: segue com o padrão
+    }
+  }, []);
+  const alternar = (label: string, atual: boolean) =>
+    setAbertos((v) => {
+      const novo = { ...v, [label]: !atual };
+      try {
+        localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(novo));
+      } catch {
+        // ignora
+      }
+      return novo;
+    });
+  return { abertos, alternar };
+}
+
 export function AppSidebar() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (url: string) => (url === "/" ? path === "/" : path.startsWith(url));
-  const [maisAberto, setMaisAberto] = useState(false);
+  const { abertos, alternar } = useGruposAbertos();
   // Recolhida em ícones, a barra não mostra o título do grupo: mostra todos os ícones.
   const { state, isMobile } = useSidebar();
   const soIcones = state === "collapsed" && !isMobile;
@@ -115,16 +159,17 @@ export function AppSidebar() {
 
       <SidebarContent>
         {groups.map((g) => {
-          const aberto =
-            !g.recolhido || soIcones || maisAberto || g.items.some((item) => isActive(item.url));
+          const ativo = g.items.some((item) => isActive(item.url));
+          const aberto = !g.recolhivel || soIcones || ativo || Boolean(abertos[g.label]);
           return (
             <SidebarGroup key={g.label}>
-              {g.recolhido ? (
+              {g.recolhivel ? (
                 <SidebarGroupLabel asChild>
                   <button
                     type="button"
                     aria-expanded={aberto}
-                    onClick={() => setMaisAberto((v) => !v)}
+                    onClick={() => alternar(g.label, aberto)}
+                    disabled={ativo}
                     className="flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/55 hover:text-sidebar-foreground"
                   >
                     {g.label}
