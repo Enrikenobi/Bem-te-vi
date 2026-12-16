@@ -27,7 +27,7 @@ import re
 import shutil
 import time
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from concurrent.futures import ThreadPoolExecutor
@@ -44,14 +44,25 @@ LIMITES = {
     2026: {"I": 130984.20, "II": 65492.11, "decreto": "Decreto nº 12.807/2025",
            "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12807.htm"},
 }
-CAT_ENGENHARIA = (1, 8)              # Obras, Serviços de Engenharia
-CAT_DEMAIS = (4, 5, 6, 9, 11)        # TIC, Mão de obra, Compras, Serviços de Saúde, Serviços
+# Categorias pelo nome (os ids da tabela categorias dependem da ordem da carga).
+CAT_ENGENHARIA = ("Obras", "Serviços de Engenharia")
+CAT_DEMAIS = ("Informática (TIC)", "Mão de Obra", "Compras", "Serviços de Saúde", "Serviços")
 PERTO = 0.9                          # faixa "logo abaixo": de 90% a 100% do limite
 FAIXAS = 50                          # histograma de 50% a 150% do limite, em faixas de 2%
 MIN_DISPENSAS = 2
 MOD_DISPENSA = 8
 MAX_FALHAS_SEGUIDAS = 40   # PNCP fora do ar: desiste cedo em vez de gastar horas em timeouts
 MIN_CONFERIDOS = 0.8       # só publica se ao menos 80% dos grupos tiverem a modalidade conferida
+
+
+def ids_categorias(linhas: list[tuple[int, str]]) -> tuple[list[int], list[int]]:
+    """Ids de engenharia e de todas as categorias do sinal, procurados pelo nome."""
+    por_nome = {nome: i for i, nome in linhas}
+    faltam = [n for n in CAT_ENGENHARIA + CAT_DEMAIS if n not in por_nome]
+    if faltam:
+        raise SystemExit(f"Categorias não encontradas no banco: {faltam}")
+    eng = [por_nome[n] for n in CAT_ENGENHARIA]
+    return eng, eng + [por_nome[n] for n in CAT_DEMAIS]
 
 
 def dispensa_por_valor(det: dict | None) -> bool | None:
@@ -104,7 +115,8 @@ select case when categoria_id = any(%(eng)s) then 'I' else 'II' end inciso,
        floor((valor / case when categoria_id = any(%(eng)s) then %(l1)s else %(l2)s end - 0.5) * %(f)s)::int faixa,
        count(*)
 from contratos_pncp
-where ano = %(ano)s and not suspeito and categoria_id = any(%(cats)s)
+where data_assinatura >= %(ini)s and data_assinatura < %(fim)s
+  and not suspeito and categoria_id = any(%(cats)s)
   and valor >= 0.5 * case when categoria_id = any(%(eng)s) then %(l1)s else %(l2)s end
   and valor <  1.5 * case when categoria_id = any(%(eng)s) then %(l1)s else %(l2)s end
 group by 1, 2
@@ -112,19 +124,23 @@ group by 1, 2
 
 SQL_SERIE = """
 with base as (
+  -- ano pela data de assinatura (não pelo ano da carga), para comparar com o limite certo
   select c.*, case when c.categoria_id = any(%(eng)s) then %(l1)s else %(l2)s end lim
   from contratos_pncp c
-  where c.ano = %(ano)s and not c.suspeito and c.categoria_id = any(%(cats)s)
+  where c.data_assinatura >= %(ini)s and c.data_assinatura < %(fim)s
+    and not c.suspeito and c.categoria_id = any(%(cats)s)
 ), perto as (
-  select * from base where valor >= %(perto)s * lim and valor < lim
+  -- a mesma empresa pode ter mais de um fornecedor_id (nome escrito de outro jeito): agrupa pelo CPF/CNPJ
+  select b.*, coalesce(nullif(f.ni, ''), 'id' || f.id::text) chave, f.ni, f.nome
+  from base b join fornecedores f on f.id = b.fornecedor_id
+  where b.valor >= %(perto)s * b.lim and b.valor < b.lim
 ), g as (
-  select orgao, fornecedor_id, lim from perto group by 1, 2, 3 having count(*) >= 2
+  select orgao, chave, lim from perto group by 1, 2, 3 having count(*) >= 2
 )
 select p.ibge, p.orgao, p.ano_pncp, p.seq, coalesce(p.compra_orgao, p.orgao), p.compra_ano, p.compra_seq,
-       p.data_assinatura, p.valor, p.lim, f.ni, f.nome, o.texto
+       p.data_assinatura, p.valor, p.lim, p.ni, p.nome, o.texto
 from perto p
-join g using (orgao, fornecedor_id, lim)
-join fornecedores f on f.id = p.fornecedor_id
+join g using (orgao, chave, lim)
 join objetos o on o.id = p.objeto_id
 order by p.ibge, p.orgao, f.ni, p.data_assinatura
 """
@@ -216,9 +232,10 @@ def main(argv: list[str] | None = None) -> int:
     linhas: dict[int, list] = {}
     with psycopg.connect(url, connect_timeout=30) as conn:
         conn.execute("set statement_timeout = '15min'")
+        eng, cats = ids_categorias(list(conn.execute("select id, nome from categorias")))
         for ano in a.anos:
             lim = LIMITES[ano]
-            p = {"ano": ano, "eng": list(CAT_ENGENHARIA), "cats": list(CAT_ENGENHARIA + CAT_DEMAIS),
+            p = {"ini": date(ano, 1, 1), "fim": date(ano + 1, 1, 1), "eng": eng, "cats": cats,
                  "l1": lim["I"], "l2": lim["II"], "f": FAIXAS, "perto": PERTO}
             hist[ano] = histograma(list(conn.execute(SQL_HIST, p)), lim)
             linhas[ano] = list(conn.execute(SQL_SERIE, p))
