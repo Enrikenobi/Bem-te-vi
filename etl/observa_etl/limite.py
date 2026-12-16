@@ -29,7 +29,10 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .sinais import buscar_detalhes, id_contrato
+from concurrent.futures import ThreadPoolExecutor
+
+from .http import fetch_bytes
+from .sinais import BASE, chave_compra, detalhe_compra, id_contrato
 
 log = logging.getLogger("observa_etl")
 
@@ -46,6 +49,42 @@ PERTO = 0.9                          # faixa "logo abaixo": de 90% a 100% do lim
 FAIXAS = 50                          # histograma de 50% a 150% do limite, em faixas de 2%
 MIN_DISPENSAS = 2
 MOD_DISPENSA = 8
+MAX_FALHAS_SEGUIDAS = 40   # PNCP fora do ar: desiste cedo em vez de gastar horas em timeouts
+MIN_CONFERIDOS = 0.8       # só publica se ao menos 80% dos grupos tiverem a modalidade conferida
+
+
+def buscar_detalhes(compras: list[str], cache: dict, *, prazo: float, workers: int = 4) -> int:
+    """Detalhe (modalidade e amparo) de cada contratação que falta no cache. Devolve quantas novas."""
+    faltam = [c for c in compras if c not in cache and chave_compra(c)]
+    log.info("Detalhes: %d no cache, %d por buscar", len(compras) - len(faltam), len(faltam))
+    falhas = 0
+    novos = 0
+
+    def um(ident: str):
+        if time.time() > prazo or falhas >= MAX_FALHAS_SEGUIDAS:
+            return ident, None
+        orgao, ano, seq = chave_compra(ident)
+        url = f"{BASE}/orgaos/{orgao:014d}/compras/{ano}/{seq}"
+        try:
+            return ident, detalhe_compra(json.loads(fetch_bytes(url, use_cache=False, timeout=30, retries=3)))
+        except Exception as e:  # noqa: BLE001
+            log.warning("Detalhe %s: %s", ident, e)
+            return ident, None
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for ident, det in ex.map(um, faltam):
+            if det is None:
+                falhas += 1
+                continue
+            falhas = 0
+            cache[ident] = det
+            novos += 1
+            if novos % 500 == 0:
+                log.info("Detalhes: %d de %d", novos, len(faltam))
+    if falhas >= MAX_FALHAS_SEGUIDAS:
+        log.warning("PNCP: %d falhas seguidas, parei de consultar", falhas)
+    log.info("Detalhes: %d novos", novos)
+    return novos
 
 SQL_HIST = """
 select case when categoria_id = any(%(eng)s) then 'I' else 'II' end inciso,
@@ -174,9 +213,14 @@ def main(argv: list[str] | None = None) -> int:
 
     cache = json.loads(gzip.decompress(a.cache.read_bytes())) if a.cache.exists() else {}
     compras = sorted({c for ls in linhas.values() for r in ls if (c := id_compra(r[4], r[5], r[6]))})
-    buscar_detalhes(compras, cache, workers=4, prazo=prazo)
+    buscar_detalhes(compras, cache, prazo=prazo)
     a.cache.parent.mkdir(parents=True, exist_ok=True)
     a.cache.write_bytes(gzip.compress(json.dumps(cache, ensure_ascii=False).encode()))
+    conferidos = sum(1 for c in compras if c in cache) / max(1, len(compras))
+    log.info("Contratações com modalidade conferida: %.1f%%", conferidos * 100)
+    if conferidos < MIN_CONFERIDOS:
+        log.error("Poucas contratações conferidas no PNCP (%.1f%%): não publica, mantém o arquivo anterior", conferidos * 100)
+        return 1
 
     if a.out_dir.exists():
         shutil.rmtree(a.out_dir)
