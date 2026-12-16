@@ -142,7 +142,7 @@ select p.ibge, p.orgao, p.ano_pncp, p.seq, coalesce(p.compra_orgao, p.orgao), p.
 from perto p
 join g using (orgao, chave, lim)
 join objetos o on o.id = p.objeto_id
-order by p.ibge, p.orgao, f.ni, p.data_assinatura
+order by p.ibge, p.orgao, p.ni, p.data_assinatura
 """
 
 
