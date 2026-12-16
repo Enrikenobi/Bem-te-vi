@@ -490,7 +490,7 @@ const ListaDoEstado = memo(function ListaDoEstado({
           variant="ghost"
           size="sm"
           className="mt-1 w-full"
-          onClick={() => setLimite((l) => l + 200)}
+          onClick={() => setLimite((l) => Math.max(l, indiceSelecionado + 1) + 200)}
         >
           Mostrar mais ({cidades.length - visivel} restantes)
         </Button>

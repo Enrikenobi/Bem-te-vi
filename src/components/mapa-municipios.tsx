@@ -287,6 +287,7 @@ export function MapaMunicipios({
 
   const hovered = hover ? nomes.get(hover.id) : null;
   const largura = wrapRef.current?.clientWidth ?? 0;
+  const alturaMapa = wrapRef.current?.clientHeight ?? 0;
   const destaque = [selecionado, hover?.id].filter(
     (id, i, arr): id is string => !!id && !!malha.municipios[id] && arr.indexOf(id) === i,
   );
@@ -444,7 +445,9 @@ export function MapaMunicipios({
           className="pointer-events-none absolute z-10 min-w-44 max-w-64 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-[var(--shadow-card)]"
           style={{
             left: Math.min(hover.x + 14, Math.max(largura - 220, 0)),
-            top: hover.y + 14,
+            // Perto da borda de baixo a dica abre para cima: o contêiner corta o que vaza.
+            top: hover.y > alturaMapa - 110 ? hover.y - 14 : hover.y + 14,
+            transform: hover.y > alturaMapa - 110 ? "translateY(-100%)" : undefined,
           }}
         >
           <div className="font-semibold">
