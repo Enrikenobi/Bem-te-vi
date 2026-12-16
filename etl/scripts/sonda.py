@@ -1,39 +1,18 @@
-"""Sonda de fontes (temporária): imprime o que cada endpoint devolve."""
-import re, urllib.request, sys, traceback
+"""Sonda de fontes (temporária): formulário de cobertura vacinal do TabNet."""
+import re, urllib.request
 
 UA = {"User-Agent": "bem-te-vi-etl/1.0 (+https://github.com/Enrikenobi/bem-te-vi)"}
-
-def get(url, timeout=120):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.status, r.headers, r.read()
-
-def tenta(nome, fn):
-    print(f"\n===== {nome}", flush=True)
-    try:
-        fn()
-    except Exception:
-        traceback.print_exc(limit=2)
-    sys.stdout.flush()
-
-def tabnet():
-    for u in ["http://tabnet.datasus.gov.br/cgi/dhdat.exe?bd_pni/cpnibr.def", "http://tabnet.datasus.gov.br/cgi/deftohtm.exe?pni/cnv/cpnimg.def", "http://tabnet.datasus.gov.br/cgi/deftohtm.exe?pni/cnv/cpniuf.def"]:
-        try:
-            s, h, b = get(u)
-            t = b.decode("latin-1")
-            print(u, s, len(t)); print(re.sub(r"\s+", " ", t)[:1500])
-            print(" arquivos:", sorted(set(re.findall(r'value="([^"]+\.dbf)"', t, re.I)))[-15:])
-        except Exception as e:
-            print(u, "ERRO", e)
-
-def opendatasus():
-    for u in ["http://opendatasus.saude.gov.br/api/3/action/package_show?id=doses-aplicadas-pelo-programa-de-nacional-de-imunizacoes-pni-2025",
-              "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/", "https://arquivosdadosabertos.saude.gov.br/dados/"]:
-        try:
-            s, h, b = get(u, timeout=60)
-            print(u, s, len(b)); print(b[:1500].decode("utf-8", "replace"))
-        except Exception as e:
-            print(u, "ERRO", e)
-
-tenta("TabNet", tabnet)
-tenta("OpenDataSUS", opendatasus)
+for d in ["bd_pni/cpnibr.def", "bd_pni/dpnibr.def"]:
+    u = f"http://tabnet.datasus.gov.br/cgi/dhdat.exe?{d}"
+    t = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=180).read().decode("latin-1")
+    print("=====", u, len(t))
+    for m in re.finditer(r'<select([^>]*)>(.*?)</select>', t, re.S | re.I):
+        attrs, body = m.groups()
+        nome = re.search(r'name="?([^"\s>]+)', attrs, re.I)
+        opts = re.findall(r'<option([^>]*)>([^<]*)', body, re.I)
+        print("SELECT", nome.group(1) if nome else attrs, len(opts))
+        for o in opts[:25] + (opts[-5:] if len(opts) > 30 else []):
+            print("   ", o[0].strip()[:80], "|", o[1].strip()[:80])
+    for m in re.finditer(r'<input([^>]*)>', t, re.I):
+        print("INPUT", m.group(1).strip()[:160])
+    i = t.find("Notas"); print("NOTAS", re.sub(r"<[^>]+>", " ", t[i:i+4000]) if i >= 0 else "")
