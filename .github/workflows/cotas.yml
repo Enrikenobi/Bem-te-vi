@@ -45,6 +45,9 @@ jobs:
         working-directory: etl
         run: echo "mes=$(python -m observa_etl.cotas mes)" >> "$GITHUB_OUTPUT"
 
+      - name: Guardar a versão da Receita
+        run: mkdir -p work && echo "${{ steps.mes.outputs.mes }}" > work/mes.txt
+
       - name: Baixar notas da Câmara e do Senado
         working-directory: etl
         run: python -m observa_etl.cotas preparar --out ../work
@@ -125,13 +128,13 @@ jobs:
           run-id: ${{ inputs.reusar_run }}
           github-token: ${{ github.token }}
 
-      - name: Versão da Receita
-        run: echo "MES=${{ needs.preparar.outputs.mes }}" >> "$GITHUB_ENV"
-
-      - name: Versão da Receita (execução reaproveitada)
-        if: ${{ needs.preparar.result == 'skipped' }}
-        run: echo "MES=$(python -m observa_etl.cotas mes)" >> "$GITHUB_ENV"
-        working-directory: etl
+      # A versão vem da execução que gerou os arquivos (também quando ela é reaproveitada),
+      # e as 10 partes da Receita precisam estar lá: sem uma delas, sinais sumiriam.
+      - name: Versão da Receita e partes completas
+        run: |
+          test -s work/mes.txt
+          echo "MES=$(cat work/mes.txt)" >> "$GITHUB_ENV"
+          for n in 0 1 2 3 4 5 6 7 8 9; do test -s "work/receita-$n.json" || { echo "falta receita-$n.json"; exit 1; }; done
 
       - name: Cruzar e gravar
         working-directory: etl
