@@ -5,9 +5,6 @@ name: Resultados sociais (IDEB e vacinas)
 # edição nova do IDEB.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-c9au5t]
-    paths: [.github/workflows/resultados.yml]
 
 permissions:
   contents: write

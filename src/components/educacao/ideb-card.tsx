@@ -30,12 +30,13 @@ function Etapa({
   const frases = [
     estado != null &&
       valor != null &&
-      `${compararIdeb(valor, estado)} metade das redes municipais de ${uf} (${fmtIdeb(estado)})`,
+      `${compararIdeb(valor, estado)} a nota típica das redes municipais de ${uf} (${fmtIdeb(estado)})`,
     brasil != null &&
       valor != null &&
-      `${compararIdeb(valor, brasil)} metade das do Brasil (${fmtIdeb(brasil)})`,
+      `${compararIdeb(valor, brasil)} a do Brasil (${fmtIdeb(brasil)})`,
   ].filter(Boolean) as string[];
-  const serie = (dados?.serie ?? []).filter((s) => s.municipal != null);
+  // As seis últimas edições bastam para ver a tendência sem alongar o cartão.
+  const serie = (dados?.serie ?? []).filter((s) => s.municipal != null).slice(-6);
   const { titulo, serie: anosEscolares } = ETAPAS[etapa];
 
   return (
@@ -98,8 +99,8 @@ export function IdebCard({ uf, dados }: { uf: string; dados: IdebMunicipio }) {
         <Etapa etapa="finais" dados={dados.finais} ano={dados.ano} uf={uf} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Fonte: INEP, IDEB {dados.ano} por município. A comparação usa a mediana das redes municipais
-        com nota.
+        Fonte: INEP, IDEB {dados.ano} por município. Nota típica é a mediana das redes municipais
+        com nota: metade fica acima e metade abaixo.
       </p>
     </Card>
   );

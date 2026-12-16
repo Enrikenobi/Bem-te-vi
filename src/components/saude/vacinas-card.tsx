@@ -67,7 +67,9 @@ export function VacinasCard({ dados }: { dados: VacinasMunicipio }) {
       <p className="text-xs leading-relaxed text-muted-foreground">
         Fonte: SI-PNI (Ministério da Saúde), cobertura por município de residência, via TabNet.{" "}
         {ano} é o último ano que o Ministério publica em formato aberto por município; os anos
-        seguintes só aparecem no painel do Ministério, sem download.
+        seguintes só aparecem no painel do Ministério, sem download. De 2020 a 2022 o registro das
+        vacinas mudou de sistema e o próprio Ministério avisa que parte das doses pode não ter
+        entrado na conta.
         {acimaDe100 &&
           " Cobertura acima de 100% acontece quando a população estimada de crianças fica abaixo do número de vacinados."}
       </p>
