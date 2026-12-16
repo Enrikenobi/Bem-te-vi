@@ -272,6 +272,8 @@ export function MapaMunicipios({
     (id, i, arr): id is string => !!id && !!malha.municipios[id] && arr.indexOf(id) === i,
   );
   const zoomado = vista.k > 1.01;
+  // Arrastar sem zoom também tira o mapa do lugar: o botão de desfazer vale para os dois.
+  const fora = zoomado || Math.abs(vista.x) > 0.5 || Math.abs(vista.y) > 0.5;
 
   return (
     <div ref={wrapRef} className={cn("relative w-full", className)}>
@@ -283,6 +285,11 @@ export function MapaMunicipios({
         style={{ touchAction: zoomado ? "none" : "pan-y" }}
         onPointerDown={onPointerDown}
         onPointerMove={(e) => {
+          // Botão solto fora do mapa: o pointerup não chegou aqui, então o gesto acaba agora.
+          if (e.pointerType === "mouse" && e.buttons === 0 && gesto.current.ponteiros.size > 0) {
+            gesto.current.ponteiros.clear();
+            gesto.current.moveu = false;
+          }
           if (e.pointerType !== "mouse" || gesto.current.ponteiros.size > 0) onPointerArrasta(e);
         }}
         onPointerUp={onPointerUp}
@@ -374,7 +381,7 @@ export function MapaMunicipios({
           aria-label="Desfazer o zoom"
           title="Desfazer o zoom"
           className="grid h-9 w-9 place-items-center border-t border-border hover:bg-muted disabled:opacity-40"
-          disabled={!zoomado}
+          disabled={!fora}
           onClick={() => {
             setAnimar(true);
             setVista(IDENTIDADE);
