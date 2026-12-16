@@ -73,19 +73,15 @@ def corpo(form: dict[str, list[tuple[str, str]]], vacina: str, ano: int) -> byte
     return urllib.parse.urlencode(campos, encoding="latin-1").encode("ascii")
 
 
-def ler_prn(resposta: str) -> dict[str, float]:
-    """Tabela "prn" -> {código IBGE de 6 dígitos: cobertura %}."""
-    m = re.search(r"<PRE>(.*?)</PRE>", resposta, re.S | re.I)
-    texto = html.unescape(m.group(1) if m else resposta)
+def ler_tabela(resposta: str) -> dict[str, float]:
+    """Página de resultado -> {código IBGE de 6 dígitos: cobertura %}.
+
+    O webtabx devolve a tabela como linhas de um DataTable do Google Charts:
+    ``["110001 ALTA FLORESTA D'OESTE" ,{v: 101.2012 ,f: '101,20'} ]``. A linha "Total" fica de fora.
+    """
     out: dict[str, float] = {}
-    for linha in texto.splitlines():
-        partes = [p.strip().strip('"') for p in linha.split(";")]
-        if len(partes) < 2:
-            continue
-        cod = re.match(r"(\d{6})\s", partes[0])
-        valor = partes[-1].replace(".", "").replace(",", ".")
-        if cod and re.fullmatch(r"\d+(\.\d+)?", valor):
-            out[cod.group(1)] = round(float(valor), 2)
+    for cod, valor in re.findall(r'\["\s*(\d{6}) [^"]*"\s*,\s*\{v:\s*(-?[\d.]+)', resposta):
+        out[cod] = round(float(valor), 2)
     return out
 
 
@@ -93,7 +89,7 @@ def buscar(form: dict, vacina: str, ano: int) -> dict[str, float]:
     for tentativa in range(4):
         try:
             resp = _abrir(f"{TABNET}/webtabx.exe?{DEF}", corpo(form, vacina, ano))
-            dados = ler_prn(resp)
+            dados = ler_tabela(resp)
             if len(dados) >= MINIMO_MUNICIPIOS:
                 log.info("TabNet PNI %s %s: %d municípios", vacina, ano, len(dados))
                 return dados

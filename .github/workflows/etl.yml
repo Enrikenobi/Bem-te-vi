@@ -145,6 +145,49 @@ jobs:
           path: work/saude.json
           retention-days: 7
 
+  # IDEB (INEP): a planilha só muda a cada dois anos. Se o INEP falhar, o publicar usa o ideb.json publicado.
+  ideb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: IDEB (INEP)
+        run: |
+          bash etl/scripts/ideb_ano.sh work/ideb
+          cd etl && python -m observa_etl ideb --dir ../work/ideb --ano "$(cat ../work/ideb/ideb_ano.txt)" --out ../work/ideb.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ideb
+          path: work/ideb.json
+          retention-days: 7
+
+  # Cobertura vacinal (SI-PNI via TabNet). Se falhar, o publicar usa o vacinas.json publicado.
+  vacinas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cobertura vacinal (TabNet)
+        working-directory: etl
+        run: python -m observa_etl vacinas --out ../work/vacinas.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vacinas
+          path: work/vacinas.json
+          retention-days: 7
+
   contratos:
     if: ${{ inputs.contratos_ano != '' }}
     runs-on: ubuntu-latest
@@ -225,7 +268,7 @@ jobs:
           retention-days: 7
 
   publicar:
-    needs: [base, uf, estados, shows, saude, contratos]
+    needs: [base, uf, estados, shows, saude, ideb, vacinas, contratos]
     # Publica mesmo se alguma UF falhar: os municípios dela ficam com a publicação anterior.
     if: ${{ !cancelled() && needs.base.result == 'success' }}
     runs-on: ubuntu-latest
@@ -249,7 +292,7 @@ jobs:
         working-directory: etl
         env:
           MINIMO: ${{ inputs.minimo || '5000' }}
-        run: python -m observa_etl publicar --base ../work/base.json --partes ../work/parte-*.json --estados ../work/estados.json --shows ../work/shows-*.json --saude ../work/saude.json --contratos ../work/contratos-*.json --out-dir ../public/data/v2 --sitemap ../public/sitemap.xml --minimo "$MINIMO"
+        run: python -m observa_etl publicar --base ../work/base.json --partes ../work/parte-*.json --estados ../work/estados.json --shows ../work/shows-*.json --saude ../work/saude.json --ideb ../work/ideb.json --vacinas ../work/vacinas.json --contratos ../work/contratos-*.json --out-dir ../public/data/v2 --sitemap ../public/sitemap.xml --minimo "$MINIMO"
 
       # Nome, UF e receita dos municípios no banco, e a marca de contrato maior que a receita do ano.
       - name: Atualizar municípios no banco

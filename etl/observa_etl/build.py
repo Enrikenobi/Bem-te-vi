@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import banco, contratos as pncp_contratos, datasus, ibge, pncp, siconfi, tesouro
+from . import banco, contratos as pncp_contratos, datasus, ibge, inep, malhas, pncp, resultados, siconfi, tesouro, vacinas as pni
 from .text import slugify
 
 log = logging.getLogger("observa_etl")
@@ -1018,6 +1018,35 @@ def publicar(indice: dict, detalhes: dict[str, dict], sitemap: str, out_dir: Pat
         sitemap_path.write_text(sitemap, encoding="utf-8")
 
 
+def carregar_resultados(ideb_arg: str, vacinas_arg: str, out_dir: Path) -> tuple[dict | None, dict | None]:
+    """IDEB e vacinas: a saída nova da etapa ou, se ela falhou, o arquivo já publicado (que é
+    regravado, para a próxima rodada também ter)."""
+    out = []
+    for arg, nome in ((ideb_arg, "ideb.json"), (vacinas_arg, "vacinas.json")):
+        publicado = out_dir / nome
+        path = Path(arg) if arg and Path(arg).exists() else publicado
+        dados = read_json(path) if path.exists() else None
+        if dados and path != publicado:
+            write_json(publicado, dados)
+        out.append(dados)
+    return out[0], out[1]
+
+
+def enriquecer(out_dir: Path, ideb: dict | None, vacinas: dict | None) -> None:
+    """Aplica IDEB e vacinas ao índice, aos índices por exercício e aos arquivos de município."""
+    for path in sorted(out_dir.glob("indice*.json")):
+        idx = read_json(path)
+        resultados.aplicar_indice(idx, ideb, vacinas)
+        write_json(path, idx)
+    n = 0
+    for path in sorted((out_dir / "municipios").glob("*.json")):
+        detalhe = read_json(path)
+        resultados.aplicar_detalhe(detalhe, ideb, vacinas)
+        write_json(path, detalhe)
+        n += 1
+    log.info("IDEB e vacinas aplicados a %d municípios", n)
+
+
 # --------------------------------------------------------------------------- CLI
 
 def main(argv: list[str] | None = None) -> int:
@@ -1076,6 +1105,25 @@ def main(argv: list[str] | None = None) -> int:
     p_pub.add_argument("--sitemap", default="")
     p_pub.add_argument("--minimo", type=int, default=1, help="Falha se publicar menos municípios que isso")
 
+    p_pub.add_argument("--ideb", default="", help="Saída da etapa ideb (opcional; sem ela usa ideb.json publicado)")
+    p_pub.add_argument("--vacinas", default="", help="Saída da etapa vacinas (opcional; sem ela usa vacinas.json publicado)")
+
+    p_ideb = sub.add_parser("ideb", help="IDEB por município a partir das planilhas do INEP")
+    p_ideb.add_argument("--dir", required=True, help="Pasta com ideb_anos_iniciais_{ano}.zip e ideb_anos_finais_{ano}.zip")
+    p_ideb.add_argument("--ano", type=int, required=True)
+    p_ideb.add_argument("--out", required=True)
+
+    p_vac = sub.add_parser("vacinas", help="Cobertura vacinal por município (SI-PNI via TabNet)")
+    p_vac.add_argument("--out", required=True)
+
+    p_mapa = sub.add_parser("mapa", help="Contornos dos municípios e estados para o mapa (IBGE)")
+    p_mapa.add_argument("--out", required=True)
+
+    p_enr = sub.add_parser("enriquecer", help="Junta IDEB e vacinas aos arquivos já publicados")
+    p_enr.add_argument("--out-dir", required=True)
+    p_enr.add_argument("--ideb", default="")
+    p_enr.add_argument("--vacinas", default="")
+
     sub.add_parser("ufs", help="Lista as UFs para a matriz do GitHub Actions")
 
     args = parser.parse_args(argv)
@@ -1102,6 +1150,26 @@ def main(argv: list[str] | None = None) -> int:
     if args.etapa == "saude":
         consolidados = datasus.anos_consolidados(date.today().year)
         write_json(Path(args.out), datasus.build_saude(consolidados, [consolidados[-1] + 1]))
+        return 0
+
+    if args.etapa == "ideb":
+        pasta = Path(args.dir)
+        planilhas = {e: inep.ler_zip(pasta / f"ideb_{e}_{args.ano}.zip") for e in inep.ETAPAS}
+        write_json(Path(args.out), inep.build_ideb(planilhas, args.ano))
+        return 0
+
+    if args.etapa == "vacinas":
+        write_json(Path(args.out), pni.build_vacinas())
+        return 0
+
+    if args.etapa == "mapa":
+        write_json(Path(args.out), malhas.build_mapa(malhas.baixar("municipio"), malhas.baixar("UF")))
+        return 0
+
+    if args.etapa == "enriquecer":
+        out_dir = Path(args.out_dir)
+        ideb, vacinas = carregar_resultados(args.ideb, args.vacinas, out_dir)
+        enriquecer(out_dir, ideb, vacinas)
         return 0
 
     if args.etapa == "contratos":
@@ -1158,6 +1226,11 @@ def main(argv: list[str] | None = None) -> int:
         log.error("Só %d municípios com dados (mínimo %d); nada publicado.", publicados, args.minimo)
         return 1
     anteriores = indices_por_exercicio(read_json(Path(args.base)), partes, indice, anterior=Path(args.out_dir), shows=shows, saude=saude)
+    ideb, vacinas = carregar_resultados(args.ideb, args.vacinas, Path(args.out_dir))
+    for idx in [indice, *anteriores.values()]:
+        resultados.aplicar_indice(idx, ideb, vacinas)
+    for detalhe in detalhes.values():
+        resultados.aplicar_detalhe(detalhe, ideb, vacinas)
     publicar(indice, detalhes, sitemap, Path(args.out_dir), Path(args.sitemap) if args.sitemap else None, estados, anteriores, shows_por_uf)
     if saude:
         write_json(Path(args.out_dir) / "saude.json", saude)
