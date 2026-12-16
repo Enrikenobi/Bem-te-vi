@@ -42,7 +42,9 @@ import { SemaforoFiscal } from "@/components/contas/semaforo-fiscal";
 import { ShowsCard } from "@/components/contas/shows-card";
 import { ParaOndeVai } from "@/components/contas/para-onde-vai";
 import { PisosCard } from "@/components/contas/pisos-card";
+import { IdebCard } from "@/components/educacao/ideb-card";
 import { MortalidadeCard } from "@/components/saude/mortalidade-card";
+import { VacinasCard } from "@/components/saude/vacinas-card";
 import { ContratosCard } from "@/components/contratos/contratos-card";
 import { ContratosVinculados } from "@/components/contratos/contratos-vinculados";
 import { FornecedoresOficiais } from "@/components/contratos/fornecedores-oficiais";
@@ -241,6 +243,7 @@ function MunicipioProfilePage() {
     municipio,
     receitas,
     saude,
+    educacao,
     serieHistorica,
     shows,
     contratosPncp,
@@ -389,7 +392,8 @@ function MunicipioProfilePage() {
         <nav aria-label="Nesta página" className="flex flex-wrap gap-2 text-sm">
           {[
             contas && ["#contas", "Contas"],
-            saude && ["#saude", "Saúde"],
+            educacao?.ideb && ["#educacao", "Educação"],
+            (saude?.mortalidadeInfantil || saude?.vacinas) && ["#saude", "Saúde"],
             ["#politica", "Prefeito e câmara"],
             ["#dados", "Dados gerais"],
             ["#orcamento", "Receitas e despesas"],
@@ -478,14 +482,27 @@ function MunicipioProfilePage() {
         </div>
       )}
 
-      {saude && (
+      {educacao?.ideb && (
+        <section id="educacao" className="flex scroll-mt-24 flex-col gap-4">
+          <SectionHeading
+            title="Escolas da prefeitura"
+            description="Resultado que o gasto com educação deveria melhorar, medido pelo INEP."
+          />
+          <IdebCard uf={municipio.uf} dados={educacao.ideb} />
+        </section>
+      )}
+
+      {(saude?.mortalidadeInfantil || saude?.vacinas) && (
         <section id="saude" className="flex scroll-mt-24 flex-col gap-4">
           <SectionHeading
             title="Saúde das crianças"
             description="Resultado que o gasto com saúde deveria melhorar, medido pelo Ministério da Saúde."
           />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <MortalidadeCard uf={municipio.uf} dados={saude.mortalidadeInfantil} />
+          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+            {saude.mortalidadeInfantil && (
+              <MortalidadeCard uf={municipio.uf} dados={saude.mortalidadeInfantil} />
+            )}
+            {saude.vacinas && <VacinasCard dados={saude.vacinas} />}
           </div>
         </section>
       )}

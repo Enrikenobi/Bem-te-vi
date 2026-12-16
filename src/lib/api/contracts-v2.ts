@@ -39,7 +39,10 @@ export const indiceV2Schema = z.object({
     idebMedianas: z
       .record(
         z.string(),
-        z.object({ iniciais: z.number().nullable().optional(), finais: z.number().nullable().optional() }),
+        z.object({
+          iniciais: z.number().nullable().optional(),
+          finais: z.number().nullable().optional(),
+        }),
       )
       .optional(),
     // Cobertura vacinal (SI-PNI): último ano publicado no TabNet.
