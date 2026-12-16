@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import banco, contratos as pncp_contratos, datasus, ibge, inep, malhas, pncp, resultados, siconfi, tesouro, vacinas as pni
+from . import banco, contratos as pncp_contratos, datasus, ibge, inep, pncp, resultados, siconfi, tesouro, vacinas as pni
 from .text import slugify
 
 log = logging.getLogger("observa_etl")
@@ -1116,9 +1116,6 @@ def main(argv: list[str] | None = None) -> int:
     p_vac = sub.add_parser("vacinas", help="Cobertura vacinal por município (SI-PNI via TabNet)")
     p_vac.add_argument("--out", required=True)
 
-    p_mapa = sub.add_parser("mapa", help="Contornos dos municípios e estados para o mapa (IBGE)")
-    p_mapa.add_argument("--out", required=True)
-
     p_enr = sub.add_parser("enriquecer", help="Junta IDEB e vacinas aos arquivos já publicados")
     p_enr.add_argument("--out-dir", required=True)
     p_enr.add_argument("--ideb", default="")
@@ -1160,10 +1157,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.etapa == "vacinas":
         write_json(Path(args.out), pni.build_vacinas())
-        return 0
-
-    if args.etapa == "mapa":
-        write_json(Path(args.out), malhas.build_mapa(malhas.baixar("municipio"), malhas.baixar("UF")))
         return 0
 
     if args.etapa == "enriquecer":

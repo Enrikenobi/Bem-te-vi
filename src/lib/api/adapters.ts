@@ -193,6 +193,10 @@ export function adaptIndiceV2(payload: unknown): ApiDomainData {
       educacaoPct: numberOrUndefined(row.educacaoPct) ?? null,
       fundebPct: numberOrUndefined(row.fundebPct) ?? null,
       saudePct: numberOrUndefined(row.saudePct) ?? null,
+      idebIniciais: numberOrUndefined(row.idebIniciais) ?? null,
+      idebFinais: numberOrUndefined(row.idebFinais) ?? null,
+      vacinasNaMeta: numberOrUndefined(row.vacinasNaMeta) ?? null,
+      vacinasTotal: numberOrUndefined(row.vacinasTotal) ?? null,
     });
     const base = colunas.length;
     origens.forEach((origem, index) => {

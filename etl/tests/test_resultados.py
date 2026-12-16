@@ -1,6 +1,6 @@
 import unittest
 
-from observa_etl import inep, malhas, resultados, vacinas
+from observa_etl import inep, resultados, vacinas
 
 LINHAS = [
     ["Ideb 2025 - Resultados por município"],
@@ -83,20 +83,6 @@ class AplicarTest(unittest.TestCase):
         outro = {"codigoIbge": "1100023"}
         resultados.aplicar_detalhe(outro, IDEB, VACINAS)
         self.assertEqual(outro, {"codigoIbge": "1100023"})
-
-
-class MalhasTest(unittest.TestCase):
-    def test_caminho_relativo_e_caixa(self):
-        topo = {
-            "transform": {"scale": [0.01, 0.01], "translate": [-74, -34]},
-            "arcs": [[[0, 0], [100, 0], [0, 100], [-100, 0], [0, -100]]],
-        }
-        arcos = malhas._arcos(topo)
-        proj = malhas.Projecao(-74, -33, -73, -34)
-        d, caixa = malhas.caminho(malhas.poligonos({"type": "Polygon", "arcs": [[0]]}, arcos), proj)
-        self.assertTrue(d.startswith("M0 1000l1000 0 0 -1000 -1000 0z") or d.startswith("M0 "), d)
-        self.assertEqual(caixa[2], 1000.0)
-        self.assertTrue(d.endswith("z"))
 
 
 if __name__ == "__main__":

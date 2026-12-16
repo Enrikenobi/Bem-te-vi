@@ -1,9 +1,8 @@
-name: Resultados sociais (IDEB, vacinas e mapa)
+name: Resultados sociais (IDEB e vacinas)
 
-# Atualiza só o IDEB (INEP), a cobertura vacinal (SI-PNI via TabNet) e os contornos do mapa
-# municipal (IBGE) e junta os números aos arquivos já publicados, sem refazer o ETL inteiro.
+# Atualiza só o IDEB (INEP) e a cobertura vacinal (SI-PNI via TabNet) e junta os números aos arquivos já publicados, sem refazer o ETL inteiro.
 # O ETL mensal (etl.yml) também roda as etapas ideb e vacinas; este fica para quando sair uma
-# edição nova do IDEB ou para corrigir o mapa.
+# edição nova do IDEB.
 on:
   workflow_dispatch:
   push:
@@ -44,11 +43,6 @@ jobs:
         working-directory: etl
         run: python -m observa_etl vacinas --out ../work/vacinas.json
 
-      - name: Contornos do mapa (IBGE)
-        continue-on-error: true
-        working-directory: etl
-        run: python -m observa_etl mapa --out ../public/data/v2/mapa.json
-
       - name: Juntar aos arquivos publicados
         working-directory: etl
         run: python -m observa_etl enriquecer --out-dir ../public/data/v2 --ideb ../work/ideb.json --vacinas ../work/vacinas.json
@@ -61,7 +55,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Dados sem mudanças."
           else
-            git commit -q -m "data: IDEB, cobertura vacinal e mapa municipal"
+            git commit -q -m "data: IDEB e cobertura vacinal por município"
             git pull --rebase -X theirs origin "${GITHUB_REF_NAME}"
             git push
           fi
