@@ -33,7 +33,7 @@ export function ThemeToggle() {
       type="button"
       size="icon"
       variant="ghost"
-      className="h-9 w-9"
+      className="h-10 w-10 rounded-lg md:h-9 md:w-9"
       onClick={toggle}
       aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}
       title={dark ? "Tema claro" : "Tema escuro"}

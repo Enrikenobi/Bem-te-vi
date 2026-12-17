@@ -196,6 +196,7 @@ function ContasPage() {
         <ErrorState
           title="Falha ao carregar"
           description="Não foi possível carregar os municípios."
+          onRetry={retry}
         />
       )}
       {!isLoading && !error && comContas.length === 0 && (
@@ -216,7 +217,7 @@ function ContasPage() {
                 : "."}
             </p>
             <Select value={uf} onValueChange={setUf}>
-              <SelectTrigger className="h-9 w-full md:w-44" aria-label="Filtrar por estado">
+              <SelectTrigger className="h-10 w-full md:h-9 md:w-44" aria-label="Filtrar por estado">
                 <SelectValue placeholder="UF" />
               </SelectTrigger>
               <SelectContent>
@@ -237,7 +238,7 @@ function ContasPage() {
             </p>
           )}
 
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
               label="Gastaram mais do que arrecadaram"
               value={formatNum(c.deficitUltimoAno)}
@@ -277,7 +278,7 @@ function ContasPage() {
                 value: k,
                 label: LISTAS[k].rotulo,
               }))}
-              className="flex-wrap self-start"
+              className="self-start"
             />
             <p className="flex max-w-3xl gap-2 text-sm leading-relaxed text-muted-foreground">
               <AlertOctagon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

@@ -100,7 +100,7 @@ function ReceitasPage() {
             value={municipioId}
             onChange={setMunicipioId}
             allLabel="Visão nacional agregada"
-            className="w-64"
+            className="w-full sm:w-64"
           />
         }
       />
@@ -112,14 +112,15 @@ function ReceitasPage() {
       {error && (
         <ErrorState
           title="Falha ao carregar receitas"
-          description="Nao foi possivel carregar a base de municipios para agregar receitas."
+          description="Não foi possível carregar a base de municípios para agregar receitas."
+          onRetry={retry}
         />
       )}
 
       {!isLoading && !error && municipios.length === 0 && (
         <EmptyState
           title="Nenhuma receita disponível"
-          description="A base carregada nao retornou municipios para consolidar receitas."
+          description="A base carregada não retornou municípios para consolidar receitas."
         />
       )}
 
@@ -148,7 +149,13 @@ function ReceitasPage() {
           label="Receita total"
           value={formatBRL(totalReceita)}
           icon={Wallet}
-          hint={municipioId === "todos" ? "agregado da amostra" : "exercício 2025"}
+          hint={
+            municipioId === "todos"
+              ? "agregado da amostra"
+              : source.fiscalYear
+                ? `exercício ${source.fiscalYear}`
+                : "último exercício"
+          }
         />
         <KpiCard
           label="Maior fonte"
@@ -173,7 +180,11 @@ function ReceitasPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard
           title="Composição das receitas"
-          description="Distribuição por origem no exercício de 2025"
+          description={
+            source.fiscalYear
+              ? `Distribuição por origem no exercício de ${source.fiscalYear}`
+              : "Distribuição por origem"
+          }
         >
           <BarList
             ariaLabel="Receitas por origem"
@@ -226,7 +237,29 @@ function ReceitasPage() {
       </div>
 
       <Card className="overflow-hidden p-0">
-        <div className="overflow-x-auto">
+        <ul className="divide-y divide-border md:hidden">
+          {receitas.map((receita) => {
+            const isTransfer = transferOrigins.includes(receita.origem);
+            const pctPart = totalReceita ? Math.round((receita.valor / totalReceita) * 100) : 0;
+            return (
+              <li key={receita.origem} className="flex flex-col gap-1.5 px-4 py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">{receita.origem}</span>
+                  <span className="font-numeric text-sm font-bold tabular-nums text-primary">
+                    {formatBRL(receita.valor)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <Badge variant="secondary" className="text-xs">
+                    {isTransfer ? "Transferência" : "Receita própria"}
+                  </Badge>
+                  <span className="tabular-nums">{pctPart}% do total</span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[480px] text-sm">
             <thead className="bg-muted/40">
               <tr>

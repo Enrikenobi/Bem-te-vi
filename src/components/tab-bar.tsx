@@ -68,16 +68,30 @@ function Abas() {
 
 /** Barra de abas fixa no rodapé do celular, como num app. A última aba abre o menu completo. */
 export function TabBar() {
-  const { setOpenMobile } = useSidebar();
+  const { openMobile, setOpenMobile } = useSidebar();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const algumaAbaAtiva = ABAS.some((a) => a.ativo(path));
+  const maisAtivo = openMobile || !algumaAbaAtiva;
+
   return (
     <Barra>
       <Abas />
       <button
         type="button"
         onClick={() => setOpenMobile(true)}
-        className={cn(itemClasse, "text-muted-foreground hover:text-foreground")}
+        aria-expanded={openMobile}
+        aria-label="Abrir menu completo"
+        className={cn(
+          itemClasse,
+          maisAtivo ? "text-primary" : "text-muted-foreground hover:text-foreground",
+        )}
       >
-        <span className="flex h-7 w-12 items-center justify-center rounded-full">
+        <span
+          className={cn(
+            "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+            maisAtivo && "bg-accent",
+          )}
+        >
           <Menu aria-hidden className="h-5 w-5" />
         </span>
         <span>Mais</span>

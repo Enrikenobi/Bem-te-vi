@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ExternalLink, Flag, Receipt, Store } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { ExternalLink, Flag, Receipt, Store } from "lucide-react";
 import { useState } from "react";
 
 import { DataSkeleton, ErrorState } from "@/components/data-state";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
+import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -91,13 +92,10 @@ function Sinais({ a, casa }: { a: AnoCota; casa: string }) {
   const nenhum = !repetidas.quantidade && !foraDoAr.quantidade && !foraDaCurva.length;
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
-        <Flag aria-hidden className="h-4 w-4 text-amber-600" /> Sinais para conferir
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        São padrões que valem uma olhada no documento oficial. Podem ter explicação simples (uma
-        nota lançada em duas parcelas, um CNPJ que mudou de situação depois). Não são acusação.
-      </p>
+      <SectionHeading
+        title="Sinais para conferir"
+        description="Padrões que valem uma olhada no documento oficial. Podem ter explicação simples (uma nota lançada em duas parcelas, um CNPJ que mudou de situação depois). Não são acusação."
+      />
       {nenhum && (
         <Card className="p-4 text-sm text-muted-foreground">
           Nenhum sinal neste ano pelas regras do site.
@@ -184,39 +182,50 @@ function ParlamentarPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Button asChild variant="ghost" size="sm" className="w-fit">
-        <Link to="/cotas">
-          <ArrowLeft aria-hidden className="h-4 w-4" /> Todos os parlamentares
-        </Link>
-      </Button>
-      {isLoading && <DataSkeleton rows={6} />}
+      {isLoading && (
+        <>
+          <PageHeader
+            title="Carregando parlamentar"
+            back={{ to: "/cotas", label: "Cota parlamentar" }}
+          />
+          <DataSkeleton rows={6} />
+        </>
+      )}
       {error && (
-        <ErrorState
-          title="Falha ao carregar"
-          description="Não foi possível carregar este parlamentar."
-          onRetry={retry}
-        />
+        <>
+          <PageHeader
+            title="Parlamentar não encontrado"
+            back={{ to: "/cotas", label: "Cota parlamentar" }}
+          />
+          <ErrorState
+            title="Falha ao carregar"
+            description="Não foi possível carregar este parlamentar."
+            onRetry={retry}
+          />
+        </>
       )}
       {data && (
         <>
           <PageHeader
             title={data.nome}
-            description={[ROTULO_CASA[data.casa], data.partido, data.uf]
-              .filter(Boolean)
-              .join(" · ")}
+            eyebrow={[ROTULO_CASA[data.casa], data.partido, data.uf].filter(Boolean).join(" · ")}
+            description="Gastos da cota parlamentar por tipo, maiores fornecedores e sinais para conferir no documento oficial."
+            back={{ to: "/cotas", label: "Cota parlamentar" }}
+            actions={
+              <Button asChild variant="outline" size="sm" className="h-10 gap-1.5 sm:h-9">
+                <a href={linkOficial(data.casa, data.id)} target="_blank" rel="noreferrer">
+                  Página oficial ({data.casa === "camara" ? "Câmara" : "Senado"})
+                  <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+                </a>
+              </Button>
+            }
           />
           <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-            <a
-              href={linkOficial(data.casa, data.id)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-            >
-              Página oficial na {data.casa === "camara" ? "Câmara" : "Senado"}
-              <ExternalLink aria-hidden className="h-3.5 w-3.5" />
-            </a>
+            <p className="text-sm text-muted-foreground">
+              Escolha o ano de competência para consultar notas, fornecedores e sinais.
+            </p>
             <Select value={ano} onValueChange={setAno}>
-              <SelectTrigger className="h-10 w-full md:w-48" aria-label="Escolher o ano">
+              <SelectTrigger className="h-10 w-full md:h-9 md:w-48" aria-label="Escolher o ano">
                 <SelectValue placeholder="Ano" />
               </SelectTrigger>
               <SelectContent>
@@ -259,7 +268,10 @@ function ParlamentarPage() {
               <Sinais a={a} casa={data.casa} />
 
               <section className="flex flex-col gap-3">
-                <h2 className="text-lg font-semibold">No que gastou</h2>
+                <SectionHeading
+                  title="No que gastou"
+                  description="Distribuição por categoria de despesa no ano."
+                />
                 <Card className="flex flex-col gap-3 p-4">
                   {a.porTipo.map(([tipo, total, notas]) => (
                     <div key={tipo} className="flex flex-col gap-1">
@@ -281,7 +293,10 @@ function ParlamentarPage() {
               </section>
 
               <section className="flex flex-col gap-3">
-                <h2 className="text-lg font-semibold">Maiores fornecedores</h2>
+                <SectionHeading
+                  title="Maiores fornecedores"
+                  description="Empresas e prestadores que mais receberam da cota."
+                />
                 <Card className="flex flex-col divide-y divide-border p-0">
                   {a.fornecedores.map((f) => (
                     <div key={f.doc + f.nome} className="flex flex-col gap-1 px-4 py-3">

@@ -1,7 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
-  ArrowLeft,
   Building2,
   CircleDollarSign,
   HeartPulse,
@@ -49,8 +48,8 @@ import { FornecedoresOficiais } from "@/components/contratos/fornecedores-oficia
 import { PoliticaSection } from "@/components/politica/politica-section";
 import { SectionHeading } from "@/components/section-heading";
 import { SeverityBadge } from "@/components/severity-badge";
+import { StickySectionNav, type SectionNavItem } from "@/components/sticky-section-nav";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -186,7 +185,7 @@ function ContasSection({
   const emendasExibidas: EmendasExibidas | null =
     !emendasCgu.error && anoCgu ? { total: anoCgu.total, ano: anoCgu.ano } : null;
   return (
-    <section id="contas" className="flex scroll-mt-24 flex-col gap-4">
+    <section id="contas" className="flex scroll-mt-36 flex-col gap-4">
       <SectionHeading
         title="As contas da prefeitura"
         description={`Balanço de ${contas.exercicio}, relatório de gestão fiscal e nota do Tesouro.`}
@@ -273,7 +272,11 @@ function MunicipioProfilePage() {
   if (isLoading) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Carregando município" description="Preparando o perfil analítico." />
+        <PageHeader
+          title="Carregando município"
+          description="Preparando o perfil analítico."
+          back={{ to: "/municipios", label: "Municípios" }}
+        />
         <DataSkeleton rows={8} />
       </div>
     );
@@ -284,11 +287,13 @@ function MunicipioProfilePage() {
       <div className="flex flex-col gap-6">
         <PageHeader
           title="Falha ao carregar município"
-          description="Nao foi possivel preparar o perfil analitico solicitado."
+          description="Não foi possível preparar o perfil analítico solicitado."
+          back={{ to: "/municipios", label: "Municípios" }}
         />
         <ErrorState
           title="Falha ao carregar perfil"
-          description="Tente novamente ou volte para a lista de municipios."
+          description="Tente novamente ou volte para a lista de municípios."
+          onRetry={retry}
         />
       </div>
     );
@@ -300,14 +305,7 @@ function MunicipioProfilePage() {
         <PageHeader
           title="Município não encontrado"
           description="O identificador informado não existe na base carregada."
-          actions={
-            <Button asChild variant="outline" size="sm">
-              <Link to="/municipios">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Voltar
-              </Link>
-            </Button>
-          }
+          back={{ to: "/municipios", label: "Municípios" }}
         />
       </div>
     );
@@ -381,45 +379,29 @@ function MunicipioProfilePage() {
     .map((despesa) => ({ nome: despesa.funcao, valor: despesa.valor }));
   const despesasSemRegistro = despesas.filter((d) => d.valor <= 0).map((d) => d.funcao);
 
+  const sectionNavItems: SectionNavItem[] = real
+    ? [
+        ...(contas ? [{ id: "contas", label: "Contas" }] : []),
+        ...(saude ? [{ id: "saude", label: "Saúde" }] : []),
+        { id: "politica", label: "Prefeito e câmara" },
+        { id: "dados", label: "Dados gerais" },
+        { id: "orcamento", label: "Receitas e despesas" },
+        { id: "contratos", label: "Contratos" },
+      ]
+    : [];
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={municipio.nome}
-        description={`${municipio.uf} · ${analytics.regiao} · Perfil do município com contas, quem financia, indicadores sociais e alertas.`}
-        actions={
-          <Button asChild variant="outline" size="sm">
-            <Link to="/municipios">
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Municípios
-            </Link>
-          </Button>
-        }
+        eyebrow={`${municipio.uf} · ${analytics.regiao} · ${formatNum(municipio.populacao)} habitantes`}
+        description="Perfil do município com contas públicas, quem financia, indicadores sociais, política e contratos."
+        back={{ to: "/municipios", label: "Municípios" }}
       />
 
       <DataFreshness source={source} onRetry={retry} />
 
-      {real && (
-        <nav aria-label="Nesta página" className="flex flex-wrap gap-2 text-sm">
-          {[
-            contas && ["#contas", "Contas"],
-            saude && ["#saude", "Saúde"],
-            ["#politica", "Prefeito e câmara"],
-            ["#dados", "Dados gerais"],
-            ["#orcamento", "Receitas e despesas"],
-            ["#contratos", "Contratos"],
-          ]
-            .filter((x): x is [string, string] => Boolean(x))
-            .map(([href, rotulo]) => (
-              <a
-                key={href}
-                href={href}
-                className="min-h-9 rounded-full border border-border px-3 py-1.5 text-muted-foreground hover:border-primary hover:text-foreground"
-              >
-                {rotulo}
-              </a>
-            ))}
-        </nav>
-      )}
+      {sectionNavItems.length > 0 && <StickySectionNav items={sectionNavItems} />}
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {analytics.score === null ? (
@@ -503,12 +485,12 @@ function MunicipioProfilePage() {
         </section>
       )}
       {municipio.codigoIbge && (
-        <div id="politica" className="scroll-mt-24">
+        <div id="politica" className="scroll-mt-36">
           <PoliticaSection municipioId={municipio.codigoIbge} />
         </div>
       )}
 
-      <div id="dados" className="grid scroll-mt-24 gap-4 lg:grid-cols-[1fr_360px]">
+      <div id="dados" className="grid scroll-mt-36 gap-4 lg:grid-cols-[1fr_360px]">
         <Card className="p-5">
           <div className="grid gap-6 md:grid-cols-3">
             <div>
@@ -676,7 +658,7 @@ function MunicipioProfilePage() {
         </Table>
       </ChartCard>
 
-      <div id="orcamento" className="grid scroll-mt-24 gap-4 lg:grid-cols-2">
+      <div id="orcamento" className="grid scroll-mt-36 gap-4 lg:grid-cols-2">
         <ChartCard
           title="Composição das receitas"
           description={`Por tipo de receita, no balanço de ${ano}. Em "De onde vem cada R$ 100" o dinheiro aparece por quem paga: o SUS se divide entre União e estado, e a complementação da União ao Fundeb conta como Governo federal.`}
@@ -767,7 +749,7 @@ function MunicipioProfilePage() {
 
       {/* Cidade real (código IBGE): contratos do PNCP. Os dados fictícios só existem no modo mock. */}
       {municipio.codigoIbge ? (
-        <div id="contratos" className="flex scroll-mt-24 flex-col gap-6">
+        <div id="contratos" className="flex scroll-mt-36 flex-col gap-6">
           <ContratosVinculados dados={contratosPncp} sinais={sinais} fornecedores={fornecedores} />
           <FornecedoresOficiais dados={fornecedores} contratos={contratosPncp} />
         </div>

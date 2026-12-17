@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Building2, Wallet, Receipt, AlertTriangle, Download, Filter } from "lucide-react";
+import { Building2, Wallet, Receipt, AlertTriangle, Download, Map as MapIcon } from "lucide-react";
 import { BarList } from "@/components/charts/bar-list";
 
 import { PageHeader } from "@/components/page-header";
@@ -63,17 +63,25 @@ function Dashboard() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Visão Geral"
-        eyebrow="Exercício 2025 · municípios brasileiros"
+        eyebrow={
+          source.fiscalYear
+            ? `Exercício ${source.fiscalYear} · municípios brasileiros`
+            : "Municípios brasileiros"
+        }
         description="Panorama das finanças municipais: quanto se arrecada, onde se gasta e quais municípios merecem atenção."
         actions={
           <>
-            <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs">
-              <Filter className="h-3.5 w-3.5" />
-              Filtros
+            <Button asChild variant="outline" size="sm" className="h-10 gap-1.5 text-xs md:h-9">
+              <Link to="/mapa">
+                <MapIcon className="h-3.5 w-3.5" />
+                Ver no mapa
+              </Link>
             </Button>
-            <Button size="sm" className="h-9 gap-1.5 text-xs">
-              <Download className="h-3.5 w-3.5" />
-              Exportar
+            <Button asChild size="sm" className="h-10 gap-1.5 text-xs md:h-9">
+              <Link to="/relatorios">
+                <Download className="h-3.5 w-3.5" />
+                Baixar dados
+              </Link>
             </Button>
           </>
         }
@@ -86,14 +94,15 @@ function Dashboard() {
       {error && (
         <ErrorState
           title="Falha ao carregar dashboard"
-          description="Nao foi possivel carregar os indicadores consolidados."
+          description="Não foi possível carregar os indicadores consolidados."
+          onRetry={retry}
         />
       )}
 
       {!isLoading && !error && municipios.length === 0 && (
         <EmptyState
           title="Nenhum município disponível"
-          description="A base carregada nao retornou municipios para compor o dashboard."
+          description="A base carregada não retornou municípios para compor o painel."
         />
       )}
 

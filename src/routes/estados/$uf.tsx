@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { Building, Scale, ShieldAlert, TrendingDown, Users, Wallet } from "lucide-react";
 
 import { CadaCem } from "@/components/contas/cada-cem";
 import { Compartilhar } from "@/components/contas/compartilhar";
@@ -8,9 +8,10 @@ import { ParaOndeVai } from "@/components/contas/para-onde-vai";
 import { PisosCard } from "@/components/contas/pisos-card";
 import { SemaforoFiscal } from "@/components/contas/semaforo-fiscal";
 import { DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
+import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
-import { Button } from "@/components/ui/button";
+import { StickySectionNav } from "@/components/sticky-section-nav";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -37,28 +38,31 @@ export const Route = createFileRoute("/estados/$uf")({
   component: EstadoPage,
 });
 
-function Voltar() {
-  return (
-    <Button asChild variant="outline" size="sm">
-      <Link to="/estados">
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Estados
-      </Link>
-    </Button>
-  );
-}
-
 function EstadoPage() {
   const uf = Route.useParams().uf.toUpperCase();
   const { estados, anoBase, error, isLoading, disponivel, retry } = useEstadosData();
   const estado = estados.find((e) => e.uf === uf);
 
-  if (isLoading) return <DataSkeleton rows={8} />;
-  if (error) return <ErrorState title="Falha ao carregar o estado" onRetry={retry} />;
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={`Carregando ${uf}`} back={{ to: "/estados", label: "Estados" }} />
+        <DataSkeleton rows={8} />
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={uf} back={{ to: "/estados", label: "Estados" }} />
+        <ErrorState title="Falha ao carregar o estado" onRetry={retry} />
+      </div>
+    );
+  }
   if (!disponivel || !estado) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={uf} actions={<Voltar />} />
+        <PageHeader title={uf} back={{ to: "/estados", label: "Estados" }} />
         <EmptyState
           title="Estado não encontrado"
           description="Confira a sigla ou aguarde a próxima atualização da base pública."
@@ -81,15 +85,24 @@ function EstadoPage() {
       : []),
   ];
 
+  const sectionNavItems = [
+    { id: "contas-estado", label: "Contas do governo" },
+    ...(m ? [{ id: "prefeituras", label: "Prefeituras do estado" }] : []),
+    { id: "emendas-estado", label: "Emendas e compartilhar" },
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={governoDe(estado.nome)}
-        description={`${estado.regiao} · ${formatNum(estado.populacao)} habitantes · contas do governo estadual e das prefeituras.`}
-        actions={<Voltar />}
+        eyebrow={`${estado.uf} · ${estado.regiao} · ${formatNum(estado.populacao)} habitantes`}
+        description="Contas do governo estadual, origem e destino dos recursos e panorama das prefeituras do estado."
+        back={{ to: "/estados", label: "Estados" }}
       />
 
-      <section className="flex flex-col gap-4">
+      <StickySectionNav items={sectionNavItems} />
+
+      <section id="contas-estado" className="flex scroll-mt-32 flex-col gap-4">
         <SectionHeading title="As contas do governo estadual" />
         <SemaforoFiscal luzes={luzes} />
       </section>
@@ -148,31 +161,31 @@ function EstadoPage() {
       </div>
 
       {m && (
-        <section className="flex flex-col gap-4">
+        <section id="prefeituras" className="flex scroll-mt-32 flex-col gap-4">
           <SectionHeading
             title={`As ${formatNum(m.total)} prefeituras de ${estado.nome}`}
             description={`${formatNum(m.comDados)} com balanço entregue ao Tesouro.`}
           />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {[
-              ["Gastaram mais do que arrecadaram", m.deficitUltimoAno],
-              ["No vermelho em 3 anos ou mais", m.deficitCronico],
-              ["Não pagam a própria estrutura", m.naoSustentam],
-              ["Caixa no vermelho", m.caixaNegativo],
-              ["Salários acima do limite", m.pessoalAcimaLimite],
-              ["Nota C ou D do Tesouro", m.capagCD],
-            ].map(([rotulo, n]) => (
-              <Card key={rotulo} className="flex flex-col gap-1 p-4">
-                <span className="text-sm text-muted-foreground">{rotulo}</span>
-                <span className="font-numeric text-2xl font-bold text-primary">
-                  {formatNum(Number(n))}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {m.comDados
-                    ? `${Math.round((Number(n) / m.comDados) * 100)}% das prefeituras`
-                    : ""}
-                </span>
-              </Card>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {(
+              [
+                ["Gastaram mais do que arrecadaram", m.deficitUltimoAno, Scale],
+                ["No vermelho em 3 anos ou mais", m.deficitCronico, TrendingDown],
+                ["Não pagam a própria estrutura", m.naoSustentam, Building],
+                ["Caixa no vermelho", m.caixaNegativo, Wallet],
+                ["Salários acima do limite", m.pessoalAcimaLimite, Users],
+                ["Nota C ou D do Tesouro", m.capagCD, ShieldAlert],
+              ] as const
+            ).map(([rotulo, n, Icon]) => (
+              <KpiCard
+                key={rotulo}
+                label={rotulo}
+                value={formatNum(n)}
+                icon={Icon}
+                hint={
+                  m.comDados ? `${Math.round((n / m.comDados) * 100)}% das prefeituras` : undefined
+                }
+              />
             ))}
           </div>
           {m.pisosComDado ? (
@@ -195,7 +208,7 @@ function EstadoPage() {
         </section>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <section id="emendas-estado" className="grid scroll-mt-32 gap-4 lg:grid-cols-2">
         <Card className="flex flex-col gap-3 p-4 sm:p-5">
           <h3 className="text-base font-semibold">Emendas pagas ao governo estadual</h3>
           <EmendasLista
@@ -211,7 +224,7 @@ function EstadoPage() {
           caminho={`/estados/${uf.toLowerCase()}`}
           arquivo={`observa-${uf.toLowerCase()}`}
         />
-      </div>
+      </section>
     </div>
   );
 }

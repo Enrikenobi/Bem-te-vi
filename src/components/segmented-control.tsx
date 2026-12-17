@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
 
-/** Alternância compacta entre poucas opções (ex.: Estados | Regiões). */
+/**
+ * Alternância compacta entre poucas opções (ex.: Estados | Regiões).
+ * No celular rola horizontalmente sem barra visível, mantendo alvos de toque confortáveis.
+ */
 export function SegmentedControl<T extends string>({
   value,
   onChange,
@@ -18,7 +21,10 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={cn("inline-flex rounded-lg bg-muted p-1 text-sm", className)}
+      className={cn(
+        "scrollbar-none inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-sm",
+        className,
+      )}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -30,9 +36,9 @@ export function SegmentedControl<T extends string>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "min-h-10 rounded-md px-3 py-1 font-medium transition-colors sm:min-h-0",
+              "min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 font-medium transition-colors md:min-h-8 md:py-1",
               active
-                ? "bg-accent text-accent-foreground shadow-sm"
+                ? "bg-card text-foreground shadow-sm ring-1 ring-border/70 dark:bg-accent dark:text-accent-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

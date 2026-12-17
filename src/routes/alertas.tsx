@@ -72,6 +72,7 @@ function AlertasPage() {
         <ErrorState
           title="Falha ao carregar alertas"
           description="Não foi possível carregar os dados das prefeituras."
+          onRetry={retry}
         />
       )}
 
@@ -109,7 +110,7 @@ function AlertasPage() {
                 key={f}
                 variant={nivel === f ? "default" : "outline"}
                 size="sm"
-                className="h-8 text-xs"
+                className="h-10 px-3.5 text-sm md:h-9 md:text-xs"
                 onClick={() => {
                   setNivel(f);
                   reiniciar();
@@ -125,7 +126,10 @@ function AlertasPage() {
                 reiniciar();
               }}
             >
-              <SelectTrigger className="h-8 w-48 text-xs" aria-label="Estado">
+              <SelectTrigger
+                className="h-10 w-full text-sm sm:w-52 md:h-9 md:text-xs"
+                aria-label="Estado"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

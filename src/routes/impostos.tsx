@@ -212,7 +212,7 @@ function ImpostosPage() {
                 value: k,
                 label: ROTULO_LISTA[k],
               }))}
-              className="flex-wrap self-start"
+              className="self-start"
             />
             <TabelaMunicipios
               key={lista}

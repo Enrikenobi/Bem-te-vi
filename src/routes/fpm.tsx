@@ -152,7 +152,7 @@ function FpmPage() {
             value={municipioId}
             onChange={setMunicipioId}
             allLabel="Visão nacional agregada"
-            className="w-64"
+            className="w-full sm:w-64"
           />
         }
       />
@@ -164,14 +164,15 @@ function FpmPage() {
       {error && (
         <ErrorState
           title="Falha ao carregar FPM"
-          description="Nao foi possivel carregar a base de municipios para calcular transferencias."
+          description="Não foi possível carregar a base de municípios para calcular transferências."
+          onRetry={retry}
         />
       )}
 
       {!isLoading && !error && municipios.length === 0 && (
         <EmptyState
           title="Nenhum dado de FPM disponível"
-          description="A base carregada nao retornou municipios para consolidar FPM."
+          description="A base carregada não retornou municípios para consolidar FPM."
         />
       )}
 
@@ -341,7 +342,48 @@ function FpmPage() {
       </ChartCard>
 
       <Card className="overflow-hidden p-0">
-        <div className="overflow-x-auto">
+        <ul className="divide-y divide-border md:hidden">
+          {tabela.visiveis.map((profile) => (
+            <li key={profile.municipio.id}>
+              <Link
+                to="/municipios/$id"
+                params={{ id: municipioPathParam(profile.municipio) }}
+                className="flex flex-col gap-2 px-4 py-3 active:bg-muted/60"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 text-[0.9375rem] font-semibold text-primary">
+                    {profile.municipio.nome}
+                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                      {profile.municipio.uf}
+                    </span>
+                  </span>
+                  <SeverityBadge level={riskFromDependencia(profile.label)} />
+                </div>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Dependência</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {Math.round(profile.dependencia * 100)}%
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">FPM / Receita</dt>
+                    <dd className="tabular-nums">{Math.round(profile.fpmShare * 100)}%</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">FPM</dt>
+                    <dd className="tabular-nums">{formatBRL(profile.fpm)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Receita</dt>
+                    <dd className="tabular-nums">{formatBRL(profile.municipio.receita)}</dd>
+                  </div>
+                </dl>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-muted/40">
               <tr>
