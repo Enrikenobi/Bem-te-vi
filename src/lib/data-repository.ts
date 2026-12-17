@@ -146,9 +146,14 @@ export async function getObservaDomainData(
   }
 }
 
+let cachedInitialDomainData: ObservaRepositoryResult | null = null;
+
 export function getInitialObservaDomainData(): ObservaRepositoryResult {
-  return {
-    data: getMockDomainData(),
-    source: getActiveDataSource(),
-  };
+  if (!cachedInitialDomainData) {
+    cachedInitialDomainData = {
+      data: getMockDomainData(),
+      source: getActiveDataSource(),
+    };
+  }
+  return cachedInitialDomainData;
 }

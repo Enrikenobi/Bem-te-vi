@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { Crosshair, Loader2, Minus, Plus, RotateCcw } from "lucide-react";
 import {
   memo,
   useCallback,
@@ -258,14 +258,43 @@ export function MapaMunicipios({
   const idDoEvento = (event: MouseEvent) =>
     (event.target as Element | null)?.getAttribute?.("data-id") ?? null;
 
+  const centralizarNaCidade = useCallback(() => {
+    if (!selecionado) return;
+    const d = caminhoDe(selecionado);
+    if (!d) return;
+    const c = caixaDoCaminho(d);
+    if (!c) return;
+    const [cx, cy, cw, ch] = c;
+    const centroX = cx + cw / 2;
+    const centroY = cy + ch / 2;
+    const kAlvo = Math.min(
+      K_MAX,
+      Math.max(2.5, Math.min(caixa[2] / Math.max(cw * 4, 1), caixa[3] / Math.max(ch * 4, 1))),
+    );
+    const meioCaixaX = caixa[0] + caixa[2] / 2;
+    const meioCaixaY = caixa[1] + caixa[3] / 2;
+    setAnimar(true);
+    setVista({
+      k: kAlvo,
+      x: meioCaixaX - kAlvo * centroX,
+      y: meioCaixaY - kAlvo * centroY,
+    });
+  }, [selecionado, caminhoDe, caixa]);
+
   const onMove = (event: MouseEvent<SVGSVGElement>) => {
     const id = idDoEvento(event);
     const box = wrapRef.current?.getBoundingClientRect();
     if (!id || !box) {
-      setHover(null);
+      setHover((prev) => (prev ? null : prev));
       return;
     }
-    setHover({ id, x: event.clientX - box.left, y: event.clientY - box.top });
+    const x = Math.round(event.clientX - box.left);
+    const y = Math.round(event.clientY - box.top);
+    setHover((prev) =>
+      prev && prev.id === id && Math.abs(prev.x - x) < 4 && Math.abs(prev.y - y) < 4
+        ? prev
+        : { id, x, y },
+    );
   };
 
   const onClick = (event: MouseEvent<SVGSVGElement>) => {
@@ -394,11 +423,31 @@ export function MapaMunicipios({
         </g>
       </svg>
 
-      <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-[var(--shadow-card)]">
+      {detalhe.isFetching && uf && (
+        <div
+          role="status"
+          className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/90 px-2.5 py-1 text-xs text-muted-foreground shadow-sm backdrop-blur"
+        >
+          <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin text-primary" />
+          Carregando contornos de {uf}…
+        </div>
+      )}
+
+      {zoomado && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-2 bottom-2 rounded-md border border-border/70 bg-card/90 px-2 py-0.5 font-numeric text-[11px] font-medium text-muted-foreground shadow-sm backdrop-blur"
+        >
+          {vista.k.toFixed(1).replace(".", ",")}×
+        </div>
+      )}
+
+      <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded-xl border border-border bg-card/92 shadow-[var(--shadow-card)] backdrop-blur">
         <button
           type="button"
           aria-label="Aproximar"
-          className="grid h-9 w-9 place-items-center hover:bg-muted"
+          title="Aproximar"
+          className="grid h-10 w-10 cursor-pointer place-items-center transition-colors hover:bg-muted md:h-9 md:w-9"
           onClick={() => {
             setAnimar(true);
             zoomEm(1.8);
@@ -409,7 +458,8 @@ export function MapaMunicipios({
         <button
           type="button"
           aria-label="Afastar"
-          className="grid h-9 w-9 place-items-center border-t border-border hover:bg-muted disabled:opacity-40"
+          title="Afastar"
+          className="grid h-10 w-10 cursor-pointer place-items-center border-t border-border transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40 md:h-9 md:w-9"
           disabled={!zoomado}
           onClick={() => {
             setAnimar(true);
@@ -418,11 +468,22 @@ export function MapaMunicipios({
         >
           <Minus className="h-4 w-4" aria-hidden />
         </button>
+        {selecionado && (
+          <button
+            type="button"
+            aria-label="Centralizar na cidade selecionada"
+            title="Centralizar na cidade selecionada"
+            className="grid h-10 w-10 cursor-pointer place-items-center border-t border-border text-primary transition-colors hover:bg-muted md:h-9 md:w-9"
+            onClick={centralizarNaCidade}
+          >
+            <Crosshair className="h-4 w-4" aria-hidden />
+          </button>
+        )}
         <button
           type="button"
           aria-label="Desfazer o zoom"
           title="Desfazer o zoom"
-          className="grid h-9 w-9 place-items-center border-t border-border hover:bg-muted disabled:opacity-40"
+          className="grid h-10 w-10 cursor-pointer place-items-center border-t border-border transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40 md:h-9 md:w-9"
           disabled={!fora}
           onClick={() => {
             setAnimar(true);
