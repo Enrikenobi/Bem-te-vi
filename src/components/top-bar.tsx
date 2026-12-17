@@ -1,18 +1,15 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 
 import { BrandMark } from "@/components/app-sidebar";
 import { BuscaGlobal } from "@/components/busca-global";
 import { ExercicioSelect } from "@/components/exercicio-select";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-// Mesma largura e respiro do <main>, para o topo alinhar com o conteúdo da página.
+// Mesma largura e respiro do <main>, para o topo alinhar com o conteúdo em todas as páginas.
 export function TopBar() {
-  const largo = useRouterState({ select: (s) => s.location.pathname.startsWith("/mapa") });
   return (
     <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-      <div
-        className={`mx-auto flex h-full w-full items-center ${largo ? "max-w-[2000px]" : "max-w-[1400px]"} gap-2 px-3 sm:gap-3 sm:px-4 md:px-6 lg:px-10`}
-      >
+      <div className="mx-auto flex h-full w-full max-w-[1400px] items-center gap-2 px-3 sm:gap-3 sm:px-4 md:px-6 lg:px-10">
         {/* No celular o menu lateral fica escondido, então o logo daqui é o caminho de volta à landing.
             Abaixo de 360 px só o pássaro fica, para caber a busca, o seletor e o tema. */}
         <Link

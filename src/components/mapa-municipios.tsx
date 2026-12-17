@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Crosshair, Loader2, Minus, Plus, RotateCcw } from "lucide-react";
+import { Crosshair, Loader2, Maximize2, Minimize2, Minus, Plus, RotateCcw } from "lucide-react";
 import {
   memo,
   useCallback,
@@ -51,6 +51,10 @@ type Props = {
   onSelecionar: (id: string | null) => void;
   /** Clique numa cidade de outro estado: abre o estado e escolhe a cidade de uma vez. */
   onEstadoECidade?: (uf: string, id: string) => void;
+  /** Destaca somente as cidades do degrau selecionado na legenda (-1 = sem dado). */
+  degrauDestacado?: number | null;
+  expandido?: boolean;
+  onAlternarExpandido?: () => void;
   className?: string;
 };
 
@@ -100,6 +104,9 @@ export function MapaMunicipios({
   selecionado,
   onSelecionar,
   onEstadoECidade,
+  degrauDestacado = null,
+  expandido = false,
+  onAlternarExpandido,
   className,
 }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -143,8 +150,15 @@ export function MapaMunicipios({
     for (const el of camada.querySelectorAll<SVGPathElement>("path[data-id]")) {
       const degrau = degraus.get(el.dataset.id ?? "");
       el.setAttribute("fill", degrau === undefined ? "url(#mapa-sem-dado)" : DEGRAUS[degrau]);
+      if (degrauDestacado === null) {
+        if (el.style.opacity) el.style.opacity = "";
+      } else {
+        const corresponde =
+          degrauDestacado === -1 ? degrau === undefined : degrau === degrauDestacado;
+        el.style.opacity = corresponde ? "1" : "0.18";
+      }
     }
-  }, [degraus, idsPorUf, uf, detalhe.data]);
+  }, [degraus, degrauDestacado, idsPorUf, uf, detalhe.data]);
 
   const caixa = useMemo((): [number, number, number, number] => {
     const c = uf && malha.estados[uf] ? caixaDoCaminho(malha.estados[uf]) : null;
@@ -492,6 +506,21 @@ export function MapaMunicipios({
         >
           <RotateCcw className="h-4 w-4" aria-hidden />
         </button>
+        {onAlternarExpandido && (
+          <button
+            type="button"
+            aria-label={expandido ? "Sair da tela cheia" : "Expandir mapa"}
+            title={expandido ? "Sair da tela cheia (Esc)" : "Expandir mapa"}
+            className="grid h-10 w-10 cursor-pointer place-items-center border-t border-border transition-colors hover:bg-muted md:h-9 md:w-9"
+            onClick={onAlternarExpandido}
+          >
+            {expandido ? (
+              <Minimize2 className="h-4 w-4" aria-hidden />
+            ) : (
+              <Maximize2 className="h-4 w-4" aria-hidden />
+            )}
+          </button>
+        )}
       </div>
 
       {dica && (

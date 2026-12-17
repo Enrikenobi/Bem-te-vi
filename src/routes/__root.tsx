@@ -162,8 +162,6 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // A página inicial é uma landing de largura total, sem menu lateral nem barra do painel.
   const isLanding = useRouterState({ select: (s) => s.location.pathname === "/" });
-  // O mapa usa a tela toda: em monitores largos o limite de 1400 px deixava margens vazias.
-  const largo = useRouterState({ select: (s) => s.location.pathname.startsWith("/mapa") });
   // Enquanto a próxima página carrega, uma barra fina no topo mostra que o clique funcionou.
   const carregando = useRouterState({ select: (s) => s.status === "pending" });
   const barra = carregando ? (
@@ -191,7 +189,7 @@ function RootComponent() {
           <DataSourceBanner />
           <main
             id="conteudo"
-            className={`pb-tabbar mx-auto w-full flex-1 px-4 pt-6 md:px-6 md:py-8 lg:px-10 ${largo ? "max-w-[2000px]" : "max-w-[1400px]"}`}
+            className="pb-tabbar mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 md:px-6 md:py-8 lg:px-10"
           >
             <Outlet />
           </main>

@@ -22,6 +22,7 @@ import { MapaMunicipios } from "@/components/mapa-municipios";
 import { MunicipioPicker } from "@/components/municipio-picker";
 import { PageHeader } from "@/components/page-header";
 import { SearchInput } from "@/components/search-input";
+import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -131,32 +132,81 @@ function resumoEstados(indicador: IndicadorMapa, municipios: Municipio[]): Linha
   return linhas.sort((a, b) => b.valor - a.valor);
 }
 
-function Legenda({ classificacao }: { classificacao: ReturnType<typeof classificar> }) {
+function Legenda({
+  classificacao,
+  destacado,
+  onDestacar,
+}: {
+  classificacao: ReturnType<typeof classificar>;
+  destacado: number | null;
+  onDestacar: (degrau: number | null) => void;
+}) {
   return (
-    // Na tela grande a legenda flutua no canto do mapa; no celular vira um bloco limpo abaixo.
-    <ul className="pointer-events-none mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground lg:absolute lg:bottom-3 lg:left-3 lg:mt-0 lg:max-w-[248px] lg:flex-col lg:items-start lg:gap-y-1.5 lg:bg-card/92 lg:shadow-sm lg:backdrop-blur">
-      {classificacao.legenda.map((faixa) => (
-        <li key={faixa.rotulo} className="flex items-center gap-2">
-          <span
-            className="inline-block h-3 w-4 shrink-0 rounded-sm border border-border/60"
-            style={{ background: DEGRAUS[faixa.degrau] }}
-            aria-hidden
-          />
-          <span>{faixa.rotulo}</span>
+    <div
+      className="mt-3 rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground lg:absolute lg:bottom-3 lg:left-3 lg:mt-0 lg:max-w-[236px] lg:bg-card/95 lg:shadow-md lg:backdrop-blur"
+      onMouseLeave={() => onDestacar(null)}
+    >
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">
+        <span>Legenda</span>
+        {destacado !== null && (
+          <button
+            type="button"
+            onClick={() => onDestacar(null)}
+            className="cursor-pointer font-medium normal-case tracking-normal text-primary hover:underline"
+          >
+            Limpar
+          </button>
+        )}
+      </div>
+      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 lg:flex-col lg:items-stretch lg:gap-y-0.5">
+        {classificacao.legenda.map((faixa) => {
+          const ativo = destacado === faixa.degrau;
+          return (
+            <li key={faixa.rotulo}>
+              <button
+                type="button"
+                aria-pressed={ativo}
+                onMouseEnter={() => onDestacar(faixa.degrau)}
+                onClick={() => onDestacar(ativo ? null : faixa.degrau)}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/80 hover:text-foreground",
+                  ativo && "bg-accent font-medium text-accent-foreground",
+                )}
+              >
+                <span
+                  className="inline-block h-3 w-4 shrink-0 rounded-[3px] border border-foreground/15"
+                  style={{ background: DEGRAUS[faixa.degrau] }}
+                  aria-hidden
+                />
+                <span className="truncate">{faixa.rotulo}</span>
+              </button>
+            </li>
+          );
+        })}
+        <li>
+          <button
+            type="button"
+            aria-pressed={destacado === -1}
+            onMouseEnter={() => onDestacar(-1)}
+            onClick={() => onDestacar(destacado === -1 ? null : -1)}
+            className={cn(
+              "flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-0.5 text-left transition-colors hover:bg-muted/80 hover:text-foreground",
+              destacado === -1 && "bg-accent font-medium text-accent-foreground",
+            )}
+          >
+            <svg
+              width="16"
+              height="12"
+              aria-hidden
+              className="shrink-0 rounded-[3px] border border-foreground/15"
+            >
+              <rect width="16" height="12" fill="url(#mapa-sem-dado)" />
+            </svg>
+            <span>Sem dado</span>
+          </button>
         </li>
-      ))}
-      <li className="flex items-center gap-2">
-        <svg
-          width="16"
-          height="12"
-          aria-hidden
-          className="shrink-0 rounded-sm border border-border/60"
-        >
-          <rect width="16" height="12" fill="url(#mapa-sem-dado)" />
-        </svg>
-        <span>Sem dado</span>
-      </li>
-    </ul>
+      </ul>
+    </div>
   );
 }
 
@@ -164,6 +214,8 @@ function MapaPage() {
   const busca = Route.useSearch();
   const navigate = Route.useNavigate();
   const [copiado, setCopiado] = useState(false);
+  const [expandido, setExpandido] = useState(false);
+  const [degrauDestacado, setDegrauDestacado] = useState<number | null>(null);
 
   const indicadorId = indicadorPorId(busca.ind ?? "").id;
   const uf = busca.uf ?? null;
@@ -172,6 +224,7 @@ function MapaPage() {
   const mudar = useCallback(
     (novo: { ind?: string; uf?: string | null; cid?: string | null }) =>
       startTransition(() => {
+        setDegrauDestacado(null);
         navigate({
           search: (s) => ({
             ...s,
@@ -200,18 +253,22 @@ function MapaPage() {
     staleTime: Infinity,
   });
 
-  // Tecla Esc limpa a cidade selecionada (quando nenhum dialog/input está em foco).
+  // Tecla Esc sai da tela cheia ou limpa a cidade selecionada.
   useEffect(() => {
-    if (!selecionado) return;
+    if (!expandido && !selecionado) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("[role=dialog], input, textarea")) return;
-      setSelecionado(null);
+      if (expandido) {
+        setExpandido(false);
+      } else if (selecionado) {
+        setSelecionado(null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selecionado, setSelecionado]);
+  }, [expandido, selecionado, setSelecionado]);
 
   const indicador = indicadorPorId(indicadorId);
   const comCodigo = useMemo(() => municipios.filter((m) => /^\d{7}$/.test(m.id)), [municipios]);
@@ -336,7 +393,7 @@ function MapaPage() {
   const degrauCidade = cidade ? classificacao.degraus.get(cidade.id) : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Mapa das cidades"
         eyebrow={
@@ -344,7 +401,7 @@ function MapaPage() {
             ? `As 5.570 cidades do Brasil · exercício ${source.fiscalYear}`
             : "As 5.570 cidades do Brasil, com dados oficiais"
         }
-        description="Clique num estado para aproximar e numa cidade para ver os números dela. Hachurado é cidade sem o dado na fonte oficial: nada aqui é estimado."
+        description="Clique num estado para aproximar e numa cidade para ver os números oficiais."
         actions={
           <>
             {uf && (
@@ -378,7 +435,7 @@ function MapaPage() {
         }
       />
 
-      <DataFreshness source={source} onRetry={retry} />
+      <DataFreshness source={source} compact onRetry={retry} />
 
       {carregando && <DataSkeleton rows={6} />}
 
@@ -399,10 +456,11 @@ function MapaPage() {
 
       {!carregando && !error && malha.data && comCodigo.length > 0 && (
         <>
-          <Card className="flex flex-col gap-3 p-4">
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,300px)_minmax(0,220px)_minmax(0,280px)_auto] lg:items-center">
+          <Card className="flex flex-col gap-3 p-3.5 md:p-4">
+            {/* Desktop: 11 chips de indicador sem duplicar com Select. Mobile: Select de indicador. */}
+            <div className="md:hidden">
               <Select value={indicadorId} onValueChange={setIndicadorId}>
-                <SelectTrigger className="h-10 w-full md:h-9" aria-label="O que o mapa mostra">
+                <SelectTrigger className="h-10 w-full" aria-label="O que o mapa mostra">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -413,7 +471,36 @@ function MapaPage() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
 
+            <div
+              role="radiogroup"
+              aria-label="Indicador do mapa"
+              className="hidden flex-wrap items-center gap-1.5 md:flex"
+            >
+              {INDICADORES_MAPA.map((item) => {
+                const ativo = item.id === indicadorId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={ativo}
+                    onClick={() => setIndicadorId(item.id)}
+                    className={cn(
+                      "min-h-8 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                      ativo
+                        ? "border-primary/45 bg-accent text-accent-foreground"
+                        : "border-border bg-background/60 text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                    )}
+                  >
+                    {ROTULO_CURTO[item.id] ?? item.rotulo}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:flex md:items-center">
               <Select
                 value={uf ?? "BR"}
                 onValueChange={(v) => {
@@ -422,7 +509,7 @@ function MapaPage() {
                   mudar({ uf: v === "BR" ? null : v, cid: null });
                 }}
               >
-                <SelectTrigger className="h-10 w-full md:h-9" aria-label="Estado">
+                <SelectTrigger className="h-10 w-full md:h-9 md:flex-1" aria-label="Estado">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -440,15 +527,15 @@ function MapaPage() {
                 value={selecionado ?? ""}
                 onChange={escolherCidade}
                 placeholder={uf ? `Buscar cidade em ${uf}` : "Buscar uma cidade"}
-                className="w-full sm:col-span-2 lg:col-span-1"
+                className="w-full md:flex-[1.35]"
               />
 
               {(uf || selecionado) && (
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
-                  className="h-10 justify-center gap-1.5 text-muted-foreground hover:text-foreground sm:col-span-2 lg:col-span-1 lg:h-9"
+                  className="h-10 shrink-0 gap-1.5 sm:col-span-2 md:h-9"
                   onClick={() => mudar({ uf: null, cid: null })}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -456,60 +543,23 @@ function MapaPage() {
                 </Button>
               )}
             </div>
-
-            <div
-              role="radiogroup"
-              aria-label="Atalhos de indicadores"
-              className="scrollbar-none -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pt-0.5"
-            >
-              {INDICADORES_MAPA.map((item) => {
-                const ativo = item.id === indicadorId;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={ativo}
-                    onClick={() => setIndicadorId(item.id)}
-                    className={cn(
-                      "min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                      ativo
-                        ? "border-primary/40 bg-accent text-accent-foreground"
-                        : "border-border bg-background/60 text-muted-foreground hover:border-primary/30 hover:text-foreground",
-                    )}
-                  >
-                    {ROTULO_CURTO[item.id] ?? item.rotulo}
-                  </button>
-                );
-              })}
-            </div>
           </Card>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <KpiCard
-              label={resumoRecorte.kpiLabel}
-              value={resumoRecorte.kpiValor}
-              hint={resumoRecorte.kpiHint}
-              icon={BarChart3}
+          {expandido && (
+            <div
+              aria-hidden
+              className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px]"
+              onClick={() => setExpandido(false)}
             />
-            <KpiCard
-              label={uf ? `Cobertura em ${UF_NOME[uf] ?? uf}` : "Cobertura nacional"}
-              value={`${resumoRecorte.coberturaPct}%`}
-              hint={`${formatNum(resumoRecorte.comDado)} de ${formatNum(resumoRecorte.total)} cidades com dado oficial`}
-              icon={MapPin}
-            />
-            {destaqueRecorte && (
-              <KpiCard
-                label={destaqueRecorte.label}
-                value={destaqueRecorte.valor}
-                hint={destaqueRecorte.hint}
-                icon={Landmark}
-              />
-            )}
-          </div>
+          )}
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
-            <Card className="min-w-0 p-4 md:p-5">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-stretch">
+            <Card
+              className={cn(
+                "flex min-w-0 flex-col p-4 md:p-5",
+                expandido && "fixed inset-3 z-50 md:inset-6",
+              )}
+            >
               <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2
@@ -525,20 +575,33 @@ function MapaPage() {
                     <span>{indicador.ajuda}</span>
                   </p>
                 </div>
-                {uf && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-9 shrink-0"
-                    onClick={() => mudar({ uf: null, cid: null })}
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    Brasil inteiro
-                  </Button>
-                )}
+                <div className="flex shrink-0 items-center gap-2">
+                  {uf && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9"
+                      onClick={() => mudar({ uf: null, cid: null })}
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Brasil inteiro
+                    </Button>
+                  )}
+                  {expandido && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9"
+                      onClick={() => setExpandido(false)}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Fechar
+                    </Button>
+                  )}
+                </div>
               </div>
 
-              <div className="relative">
+              <div className={cn("relative", expandido && "min-h-0 flex-1")}>
                 <MapaMunicipios
                   malha={malha.data}
                   degraus={classificacao.degraus}
@@ -549,14 +612,24 @@ function MapaPage() {
                   selecionado={selecionado}
                   onSelecionar={setSelecionado}
                   onEstadoECidade={(u, id) => mudar({ uf: u, cid: id })}
-                  // Na tela grande, rolando só o título, o cartão do mapa cabe inteiro na janela.
-                  className="h-[min(58vh,96vw)] lg:h-[calc(100vh-14rem)] lg:min-h-[480px]"
+                  degrauDestacado={degrauDestacado}
+                  expandido={expandido}
+                  onAlternarExpandido={() => setExpandido((v) => !v)}
+                  className={
+                    expandido
+                      ? "h-full min-h-[400px]"
+                      : "h-[min(56vh,94vw)] lg:h-[clamp(440px,calc(100vh-22rem),640px)]"
+                  }
                 />
-                <Legenda classificacao={classificacao} />
+                <Legenda
+                  classificacao={classificacao}
+                  destacado={degrauDestacado}
+                  onDestacar={setDegrauDestacado}
+                />
               </div>
 
               {/* Feedback imediato no celular ao tocar em uma cidade no mapa */}
-              {cidade && (
+              {cidade && !expandido && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-accent/50 p-3 lg:hidden">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -608,9 +681,9 @@ function MapaPage() {
               </p>
             </Card>
 
-            <div className="flex min-w-0 flex-col gap-4">
+            <div className="relative flex min-h-0 min-w-0 flex-col gap-4">
               {cidade ? (
-                <Card>
+                <Card className="shrink-0">
                   <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 pb-2">
                     <div className="min-w-0">
                       <CardTitle className="flex items-center gap-2 text-base font-semibold">
@@ -647,7 +720,7 @@ function MapaPage() {
                           <div
                             key={item.id}
                             className={cn(
-                              "flex items-baseline justify-between gap-3 py-2",
+                              "flex items-baseline justify-between gap-3 py-1.5",
                               atual && "-mx-2 rounded-lg bg-accent/60 px-2 font-semibold",
                             )}
                           >
@@ -699,17 +772,18 @@ function MapaPage() {
                   textos={classificacao.textos}
                   selecionado={selecionado}
                   onEscolher={setSelecionado}
+                  preencherAltura={!cidade}
                 />
               ) : (
-                <Card>
-                  <CardHeader className="pb-2">
+                <Card className={cn("flex flex-col", !cidade && "lg:absolute lg:inset-0")}>
+                  <CardHeader className="shrink-0 pb-2">
                     <CardTitle className="text-sm font-semibold">
                       {indicador.tipo === "faixas"
                         ? `Cidades ${indicador.resumo}, por estado`
                         : "Cidade típica de cada estado (mediana)"}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="max-h-[520px] space-y-0.5 overflow-y-auto pr-1 text-sm lg:max-h-[calc(100vh-22rem)]">
+                  <CardContent className="scrollbar-thin max-h-[480px] min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-2 text-sm lg:max-h-none">
                     {estados.map((linha, i) => {
                       const topo = estados[0]?.valor || 1;
                       return (
@@ -717,9 +791,6 @@ function MapaPage() {
                           key={linha.uf}
                           type="button"
                           onClick={() => {
-                            // A lista de estados some com o clique: tirar o foco do botão antes
-                            // evita o navegador recalcular a página inteira ao remover o
-                            // elemento focado. O foco vai para o título do mapa.
                             document.getElementById("mapa-titulo")?.focus({ preventScroll: true });
                             mudar({ uf: linha.uf, cid: null });
                           }}
@@ -732,9 +803,9 @@ function MapaPage() {
                             <span className="block truncate font-medium">
                               {UF_NOME[linha.uf] ?? linha.uf}
                             </span>
-                            <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
+                            <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
                               <span
-                                className="block h-full rounded-full bg-chart-1"
+                                className="block h-full rounded-full bg-primary/85"
                                 style={{ width: `${Math.max((linha.valor / topo) * 100, 2)}%` }}
                               />
                             </span>
@@ -753,6 +824,35 @@ function MapaPage() {
               )}
             </div>
           </div>
+
+          <section className="flex flex-col gap-3 pt-1">
+            <SectionHeading
+              title={uf ? `Resumo de ${UF_NOME[uf] ?? uf}` : "Resumo do recorte"}
+              description={indicador.rotulo}
+            />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <KpiCard
+                label={resumoRecorte.kpiLabel}
+                value={resumoRecorte.kpiValor}
+                hint={resumoRecorte.kpiHint}
+                icon={BarChart3}
+              />
+              <KpiCard
+                label={uf ? `Cobertura em ${UF_NOME[uf] ?? uf}` : "Cobertura nacional"}
+                value={`${resumoRecorte.coberturaPct}%`}
+                hint={`${formatNum(resumoRecorte.comDado)} de ${formatNum(resumoRecorte.total)} cidades com dado oficial`}
+                icon={MapPin}
+              />
+              {destaqueRecorte && (
+                <KpiCard
+                  label={destaqueRecorte.label}
+                  value={destaqueRecorte.valor}
+                  hint={destaqueRecorte.hint}
+                  icon={Landmark}
+                />
+              )}
+            </div>
+          </section>
         </>
       )}
     </div>
@@ -769,12 +869,14 @@ const ListaDoEstadoCard = memo(function ListaDoEstadoCard({
   textos,
   selecionado,
   onEscolher,
+  preencherAltura,
 }: {
   uf: string;
   cidades: Municipio[];
   textos: Map<string, string>;
   selecionado: string | null;
   onEscolher: (id: string | null) => void;
+  preencherAltura: boolean;
 }) {
   const [filtro, setFiltro] = useState("");
   const [invertido, setInvertido] = useState(false);
@@ -795,8 +897,8 @@ const ListaDoEstadoCard = memo(function ListaDoEstadoCard({
   const visivel = Math.max(limite, indiceSelecionado + 1);
 
   return (
-    <Card>
-      <CardHeader className="gap-2.5 pb-3">
+    <Card className={cn("flex flex-col", preencherAltura && "lg:absolute lg:inset-0")}>
+      <CardHeader className="shrink-0 gap-2.5 pb-3">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-sm font-semibold">
             Cidades de {UF_NOME[uf] ?? uf} ({formatNum(filtradas.length)})
@@ -823,7 +925,12 @@ const ListaDoEstadoCard = memo(function ListaDoEstadoCard({
           ariaLabel={`Filtrar cidades em ${uf}`}
         />
       </CardHeader>
-      <CardContent className="max-h-[480px] space-y-0.5 overflow-y-auto pr-1 text-sm lg:max-h-[calc(100vh-25rem)]">
+      <CardContent
+        className={cn(
+          "scrollbar-thin max-h-[380px] min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-2 text-sm",
+          preencherAltura ? "lg:max-h-none" : "lg:max-h-[340px]",
+        )}
+      >
         {filtradas.length === 0 ? (
           <p className="py-6 text-center text-xs text-muted-foreground">
             Nenhuma cidade encontrada para “{filtro}”.
