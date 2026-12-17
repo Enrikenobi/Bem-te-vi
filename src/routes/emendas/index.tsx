@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Building2, HandCoins, Info, Users, Zap } from "lucide-react";
 
 import { DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
+import { ExportCsvButton } from "@/components/export-csv-button";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
@@ -26,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useEmendasResumo } from "@/hooks/use-observa-data";
+import { baixarCsv } from "@/lib/csv";
 import { formatNum, formatReais, normalizeSearch } from "@/lib/format";
 
 export const Route = createFileRoute("/emendas/")({
@@ -176,11 +178,35 @@ function EmendasPage() {
     ano === "todos" && data ? `de ${data.anos[0]} a ${data.anos.at(-1)}` : `em ${ano}`;
   const parcial = ano !== "todos" && Number(ano) >= anoAtual;
 
+  const exportarCsv = () => {
+    baixarCsv(
+      `bemtevi-emendas-${tipo}-${ano}.csv`,
+      [
+        { header: "Posição", value: (r) => r.pos },
+        { header: TIPOS[tipo].coluna, value: (r) => r.linha[1] },
+        { header: "Pago às prefeituras (R$)", value: (r) => Number(r.linha[2].toFixed(2)) },
+        { header: "Emenda Pix (R$)", value: (r) => Number(r.linha[3].toFixed(2)) },
+        { header: "Cidades beneficiadas", value: (r) => r.linha[4] },
+        { header: "Período", value: () => ano },
+      ],
+      linhas,
+    );
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Quem mais mandou emendas para as prefeituras"
         description="Deputados, senadores, bancadas e comissões que mais mandaram dinheiro de emendas parlamentares para as cidades, com dados do Portal da Transparência."
+        actions={
+          data && t ? (
+            <ExportCsvButton
+              onClick={exportarCsv}
+              count={linhas.length}
+              disabled={linhas.length === 0}
+            />
+          ) : undefined
+        }
       />
 
       {isLoading && <DataSkeleton rows={8} />}
