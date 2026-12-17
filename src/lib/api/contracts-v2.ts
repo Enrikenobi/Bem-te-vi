@@ -34,6 +34,19 @@ export const indiceV2Schema = z.object({
     capagPosicao: z.record(z.string(), z.string()).optional(),
     emendasAno: z.number().int().optional(),
     contratosAno: z.number().int().optional(),
+    // IDEB (INEP): edição publicada e mediana das redes municipais por UF ("BR" = país).
+    idebAno: z.number().int().optional(),
+    idebMedianas: z
+      .record(
+        z.string(),
+        z.object({
+          iniciais: z.number().nullable().optional(),
+          finais: z.number().nullable().optional(),
+        }),
+      )
+      .optional(),
+    // Cobertura vacinal (SI-PNI): último ano publicado no TabNet.
+    vacinasAno: z.number().int().optional(),
   }),
   colunas: z.object({
     municipio: z.array(z.string()),
@@ -169,6 +182,42 @@ export const mortalidadeInfantilSchema = z.object({
   ),
 });
 export type MortalidadeInfantil = z.infer<typeof mortalidadeInfantilSchema>;
+
+// Cobertura vacinal do calendário infantil (SI-PNI, via TabNet): % da população-alvo vacinada.
+export const vacinasMunicipioSchema = z.object({
+  ano: z.number().int(),
+  naMeta: z.number().int(),
+  total: z.number().int(),
+  vacinas: z.array(
+    z.object({
+      chave: z.string(),
+      nome: z.string(),
+      meta: z.number(),
+      serie: z.array(z.object({ ano: z.number().int(), cobertura: z.number().nullable() })),
+    }),
+  ),
+});
+export type VacinasMunicipio = z.infer<typeof vacinasMunicipioSchema>;
+
+// IDEB (INEP) da rede municipal e de todas as escolas públicas da cidade, por etapa.
+const idebEtapaSchema = z.object({
+  municipal: z.number().nullable(),
+  publica: z.number().nullable(),
+  serie: z.array(
+    z.object({
+      ano: z.number().int(),
+      municipal: z.number().nullable(),
+      publica: z.number().nullable(),
+    }),
+  ),
+});
+export const idebMunicipioSchema = z.object({
+  ano: z.number().int(),
+  iniciais: idebEtapaSchema.nullable(),
+  finais: idebEtapaSchema.nullable(),
+});
+export type IdebEtapa = z.infer<typeof idebEtapaSchema>;
+export type IdebMunicipio = z.infer<typeof idebMunicipioSchema>;
 // Contratos da prefeitura publicados no PNCP em um ano (valores em reais).
 export const contratoPncpSchema = z.object({
   data: z.string(),
@@ -233,7 +282,13 @@ export const municipioDetalheSchema = z.object({
   fontes: z.record(z.string(), fontesAnoSchema).optional(),
   emendas: z.array(emendaAnoSchema).optional(),
   shows: showsMunicipioSchema.optional(),
-  saude: z.object({ mortalidadeInfantil: mortalidadeInfantilSchema }).optional(),
+  saude: z
+    .object({
+      mortalidadeInfantil: mortalidadeInfantilSchema.optional(),
+      vacinas: vacinasMunicipioSchema.optional(),
+    })
+    .optional(),
+  educacao: z.object({ ideb: idebMunicipioSchema.optional() }).optional(),
   contratosPncp: contratosPncpSchema.optional(),
   pisos: pisosSchema.nullable().optional(),
 });
