@@ -1,13 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { Search } from "lucide-react";
 
 import { DataFreshness, DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
 import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
+import { SearchInput } from "@/components/search-input";
 import { SeverityBadge } from "@/components/severity-badge";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Select,
@@ -75,21 +73,16 @@ function MunicipiosPage() {
 
       <Card className="p-4">
         <div className="grid grid-cols-2 gap-2 sm:gap-3 md:flex md:items-center">
-          <div className="relative col-span-2 flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setPagina(1);
-              }}
-              placeholder="Buscar município..."
-              type="search"
-              enterKeyHint="search"
-              aria-label="Buscar município"
-              className="h-10 pl-8 md:h-9"
-            />
-          </div>
+          <SearchInput
+            value={q}
+            onChange={(value) => {
+              setQ(value);
+              setPagina(1);
+            }}
+            placeholder="Buscar município…"
+            ariaLabel="Buscar município"
+            className="col-span-2 flex-1"
+          />
           <Select
             value={uf}
             onValueChange={(v) => {
@@ -135,7 +128,8 @@ function MunicipiosPage() {
       {error && (
         <ErrorState
           title="Falha ao carregar municípios"
-          description="Nao foi possivel carregar a lista de municipios."
+          description="Não foi possível carregar a lista de municípios."
+          onRetry={retry}
         />
       )}
 

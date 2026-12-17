@@ -131,14 +131,33 @@ export function alertasDaCidade(m: Municipio, anoRgf?: number | null): AlertaCon
   return out;
 }
 
+const alertasCache = new WeakMap<Municipio[], Map<number, AlertaConta[]>>();
+
 /** Todos os alertas: críticos primeiro e, dentro de cada nível, cidades mais populosas. */
 export function alertasDasContas(municipios: Municipio[], anoRgf?: number | null): AlertaConta[] {
-  return municipios
-    .filter((m) => /^\d{7}$/.test(m.id))
-    .flatMap((m) => alertasDaCidade(m, anoRgf))
-    .sort(
-      (a, b) =>
-        (a.level === "Crítico" ? 0 : 1) - (b.level === "Crítico" ? 0 : 1) ||
-        b.populacao - a.populacao,
-    );
+  const chaveAno = anoRgf ?? 0;
+  let porAno = alertasCache.get(municipios);
+  const emCache = porAno?.get(chaveAno);
+  if (emCache) return emCache;
+
+  const resultado: AlertaConta[] = [];
+  for (let i = 0; i < municipios.length; i++) {
+    const m = municipios[i];
+    if (m.id.length === 7 && /^\d{7}$/.test(m.id)) {
+      const lista = alertasDaCidade(m, anoRgf);
+      for (let j = 0; j < lista.length; j++) resultado.push(lista[j]);
+    }
+  }
+  resultado.sort(
+    (a, b) =>
+      (a.level === "Crítico" ? 0 : 1) - (b.level === "Crítico" ? 0 : 1) ||
+      b.populacao - a.populacao,
+  );
+
+  if (!porAno) {
+    porAno = new Map();
+    alertasCache.set(municipios, porAno);
+  }
+  porAno.set(chaveAno, resultado);
+  return resultado;
 }

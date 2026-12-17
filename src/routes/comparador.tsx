@@ -27,7 +27,6 @@ import {
 
 import { ChartCard } from "@/components/chart-card";
 import { DataFreshness, DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
-import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { SeverityBadge } from "@/components/severity-badge";
 import { Badge } from "@/components/ui/badge";
@@ -221,14 +220,15 @@ function ComparadorPage() {
       {error && (
         <ErrorState
           title="Falha ao carregar comparador"
-          description="Nao foi possivel carregar os municipios para comparacao."
+          description="Não foi possível carregar os municípios para comparação."
+          onRetry={retry}
         />
       )}
 
       {!isLoading && !error && municipios.length === 0 && (
         <EmptyState
           title="Nenhum município disponível"
-          description="A base carregada nao retornou municipios para comparar."
+          description="A base carregada não retornou municípios para comparar."
         />
       )}
 
@@ -277,18 +277,30 @@ function ComparadorPage() {
                   )}
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2">
-                  <KpiCard
-                    label="Dependência"
-                    value={formatPercent(col.analytics.dependenciaFiscal)}
-                    hint={col.analytics.dependenciaFiscalLabel}
-                    icon={Landmark}
-                  />
-                  <KpiCard
-                    label="Autossuf."
-                    value={formatPercent(col.analytics.autossuficiencia)}
-                    hint={col.analytics.autossuficienciaLabel}
-                    icon={CircleDollarSign}
-                  />
+                  <div className="rounded-xl bg-muted/50 p-3">
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Landmark aria-hidden className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span>Dependência</span>
+                    </div>
+                    <div className="mt-1 font-numeric text-xl font-bold text-primary">
+                      {formatPercent(col.analytics.dependenciaFiscal)}
+                    </div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                      {col.analytics.dependenciaFiscalLabel}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-muted/50 p-3">
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <CircleDollarSign aria-hidden className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span>Autossuf.</span>
+                    </div>
+                    <div className="mt-1 font-numeric text-xl font-bold text-primary">
+                      {formatPercent(col.analytics.autossuficiencia)}
+                    </div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                      {col.analytics.autossuficienciaLabel}
+                    </div>
+                  </div>
                 </div>
                 {col.analytics.score !== null && (
                   <div className="mt-4 space-y-2">
@@ -310,7 +322,31 @@ function ComparadorPage() {
 
           <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
             <Card className="overflow-hidden p-0">
-              <div className="overflow-x-auto">
+              <ul className="divide-y divide-border md:hidden">
+                {rows.map((row) => (
+                  <li key={row.label} className="flex flex-col gap-2 px-4 py-3">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {row.label}
+                    </div>
+                    <dl className="flex flex-col gap-1 text-sm">
+                      {selected.map((col) => (
+                        <div
+                          key={col.municipio.id}
+                          className="flex items-baseline justify-between gap-3"
+                        >
+                          <dt className="min-w-0 truncate font-medium" style={{ color: col.color }}>
+                            {col.municipio.nome}/{col.municipio.uf}
+                          </dt>
+                          <dd className="shrink-0 text-right font-medium tabular-nums">
+                            {row.get(col)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>

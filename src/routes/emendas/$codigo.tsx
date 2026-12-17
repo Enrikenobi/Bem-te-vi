@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, HandCoins, MapPin, Zap } from "lucide-react";
+import { HandCoins, MapPin, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { DataSkeleton, ErrorState } from "@/components/data-state";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
-import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/section-heading";
 import { Card } from "@/components/ui/card";
 import {
   Select,
@@ -146,18 +146,13 @@ function AutorPage() {
     return { destinos, total, pix, principalUf };
   }, [data, ano, nomes]);
 
-  const voltar = (
-    <Button asChild variant="outline" size="sm" className="self-start">
-      <Link to="/emendas">
-        <ArrowLeft aria-hidden className="h-4 w-4" /> Ranking de emendas
-      </Link>
-    </Button>
-  );
-
   if (isLoading) {
     return (
       <div className="flex flex-col gap-6">
-        {voltar}
+        <PageHeader
+          title="Carregando autor"
+          back={{ to: "/emendas", label: "Quem manda emendas" }}
+        />
         <DataSkeleton rows={8} />
       </div>
     );
@@ -165,7 +160,10 @@ function AutorPage() {
   if (error || !data || !resumo) {
     return (
       <div className="flex flex-col gap-6">
-        {voltar}
+        <PageHeader
+          title="Autor não encontrado"
+          back={{ to: "/emendas", label: "Quem manda emendas" }}
+        />
         <ErrorState
           title="Autor não encontrado"
           description="Não achamos emendas pagas a prefeituras com este código."
@@ -180,10 +178,11 @@ function AutorPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {voltar}
       <PageHeader
         title={data.nome}
-        description={`${ROTULO_TIPO_AUTOR[data.tipo]}. Para quais cidades foram as emendas pagas às prefeituras.`}
+        eyebrow={ROTULO_TIPO_AUTOR[data.tipo]}
+        description="Para quais cidades foram as emendas pagas às prefeituras."
+        back={{ to: "/emendas", label: "Quem manda emendas" }}
       />
 
       <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
@@ -233,7 +232,15 @@ function AutorPage() {
         />
       </div>
 
-      {resumo.destinos.length > 0 && <Cidades key={ano} destinos={resumo.destinos} nomes={nomes} />}
+      {resumo.destinos.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <SectionHeading
+            title="Cidades que receberam"
+            description={`${formatNum(resumo.destinos.length)} ${resumo.destinos.length === 1 ? "prefeitura" : "prefeituras"} ordenadas pelo valor pago ${periodo}.`}
+          />
+          <Cidades key={ano} destinos={resumo.destinos} nomes={nomes} />
+        </section>
+      )}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Indicar emendas faz parte do mandato; a lista mostra para onde o dinheiro foi, não aponta

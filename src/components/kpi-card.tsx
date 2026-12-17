@@ -9,6 +9,7 @@ export function KpiCard({
   delta,
   icon: Icon,
   hint,
+  numeric,
   className,
 }: {
   label: string;
@@ -17,8 +18,11 @@ export function KpiCard({
   delta?: { value: string; positive?: boolean };
   icon?: LucideIcon;
   hint?: string;
+  /** Força tipografia numérica ou textual; por padrão detecta se o valor contém dígitos. */
+  numeric?: boolean;
   className?: string;
 }) {
+  const isNumeric = numeric ?? (/\d/.test(value) || value === "—" || value === "-");
   return (
     <Card className={cn("flex flex-col gap-1.5 p-4 md:p-5", className)}>
       <div className="flex items-start justify-between gap-2">
@@ -33,7 +37,8 @@ export function KpiCard({
       </div>
       <p
         className={cn(
-          "font-numeric font-bold leading-tight text-primary break-words",
+          isNumeric ? "font-numeric" : "font-display tracking-tight",
+          "font-bold leading-tight text-primary break-words",
           value.length > 13
             ? "text-lg sm:text-xl md:text-2xl"
             : "text-xl sm:text-2xl md:text-[1.875rem]",

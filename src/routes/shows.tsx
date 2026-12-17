@@ -169,7 +169,11 @@ function ShowsPage() {
 
       {isLoading && <DataSkeleton rows={8} />}
       {error && (
-        <ErrorState title="Falha ao carregar" description="Não foi possível carregar os dados." />
+        <ErrorState
+          title="Falha ao carregar"
+          description="Não foi possível carregar os dados."
+          onRetry={retry}
+        />
       )}
       {!isLoading && !error && !temDados && (
         <EmptyState
@@ -188,7 +192,7 @@ function ShowsPage() {
               acima de R$ 5 milhões ficam fora da soma: quase sempre o valor foi digitado errado.
             </p>
             <Select value={uf} onValueChange={setUf}>
-              <SelectTrigger className="h-10 w-full md:w-44" aria-label="Filtrar por estado">
+              <SelectTrigger className="h-10 w-full md:h-9 md:w-44" aria-label="Filtrar por estado">
                 <SelectValue placeholder="UF" />
               </SelectTrigger>
               <SelectContent>
@@ -231,7 +235,7 @@ function ShowsPage() {
                 value: k,
                 label: listas[k].rotulo,
               }))}
-              className="flex-wrap self-start"
+              className="self-start"
             />
             <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               {atual.explicacao}

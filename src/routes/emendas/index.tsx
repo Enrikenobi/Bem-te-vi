@@ -6,9 +6,9 @@ import { DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
+import { SearchInput } from "@/components/search-input";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -265,12 +265,12 @@ function EmendasPage() {
                 label: TIPOS[k].rotulo,
               }))}
             />
-            <Input
+            <SearchInput
               value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar pelo nome"
-              aria-label="Buscar pelo nome"
-              className="h-10 md:w-64"
+              onChange={setBusca}
+              placeholder="Buscar pelo nome…"
+              ariaLabel="Buscar pelo nome"
+              className="w-full md:w-64"
             />
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">{TIPOS[tipo].explicacao}</p>

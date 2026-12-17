@@ -109,7 +109,7 @@ function DespesasPage() {
             value={municipioId}
             onChange={setMunicipioId}
             allLabel="Visão nacional agregada"
-            className="w-64"
+            className="w-full sm:w-64"
           />
         }
       />
@@ -121,14 +121,15 @@ function DespesasPage() {
       {error && (
         <ErrorState
           title="Falha ao carregar despesas"
-          description="Nao foi possivel carregar a base de municipios para agregar despesas."
+          description="Não foi possível carregar a base de municípios para agregar despesas."
+          onRetry={retry}
         />
       )}
 
       {!isLoading && !error && municipios.length === 0 && (
         <EmptyState
           title="Nenhuma despesa disponível"
-          description="A base carregada nao retornou municipios para consolidar despesas."
+          description="A base carregada não retornou municípios para consolidar despesas."
         />
       )}
 
@@ -183,7 +184,11 @@ function DespesasPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard
           title="Composição das despesas"
-          description="Distribuição por função orçamentária no exercício de 2025"
+          description={
+            source.fiscalYear
+              ? `Distribuição por função orçamentária no exercício de ${source.fiscalYear}`
+              : "Distribuição por função orçamentária"
+          }
         >
           <BarList
             ariaLabel="Despesas por função"
@@ -232,7 +237,39 @@ function DespesasPage() {
       </div>
 
       <Card className="overflow-hidden p-0">
-        <div className="overflow-x-auto">
+        <ul className="divide-y divide-border md:hidden">
+          {despesas.map((despesa) => {
+            const participation = totalDespesa
+              ? Math.round((despesa.valor / totalDespesa) * 100)
+              : 0;
+            const isSocial = socialFunctions.includes(despesa.funcao);
+            const isPressure = despesa.funcao === "Pessoal" && participation >= 45;
+            return (
+              <li key={despesa.funcao} className="flex flex-col gap-1.5 px-4 py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">{despesa.funcao}</span>
+                  <span className="font-numeric text-sm font-bold tabular-nums text-primary">
+                    {formatBRL(despesa.valor)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="secondary" className="text-xs">
+                      {isSocial
+                        ? "Social"
+                        : despesa.funcao === "Pessoal"
+                          ? "Custeio"
+                          : "Operacional"}
+                    </Badge>
+                    <SeverityBadge level={isPressure ? "Atenção" : "Saudável"} />
+                  </div>
+                  <span className="tabular-nums">{participation}% do total</span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[480px] text-sm">
             <thead className="bg-muted/40">
               <tr>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Bar,
@@ -36,10 +36,22 @@ export function TopMunicipiosChart({ municipios }: { municipios: Municipio[] }) 
   const [metric, setMetric] = useState<Metric>("receitaPerCapita");
   const [active, setActive] = useState<number | null>(null);
   const meta = METRICS[metric];
-  const data = [...municipios]
-    .sort((a, b) => b[metric] - a[metric])
-    .slice(0, 10)
-    .map((m) => ({ id: m.id, nome: `${m.nome}/${m.uf}`, valor: m[metric] }));
+
+  // Seleção Top 10 em O(N) para evitar ordenar 5.570 cidades a cada render ou hover.
+  const data = useMemo(() => {
+    const top: Municipio[] = [];
+    for (let i = 0; i < municipios.length; i++) {
+      const m = municipios[i];
+      const v = m[metric];
+      if (top.length < 10 || v > top[top.length - 1][metric]) {
+        let pos = top.length;
+        while (pos > 0 && v > top[pos - 1][metric]) pos--;
+        top.splice(pos, 0, m);
+        if (top.length > 10) top.pop();
+      }
+    }
+    return top.map((m) => ({ id: m.id, nome: `${m.nome}/${m.uf}`, valor: m[metric] }));
+  }, [municipios, metric]);
 
   return (
     <ChartCard

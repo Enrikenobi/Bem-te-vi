@@ -231,7 +231,7 @@
     background-image:
       radial-gradient(80% 50% at 50% -20%, var(--page-glow), transparent),
       radial-gradient(60% 40% at 100% 100%, var(--page-glow), transparent);
-    background-attachment: fixed;
+    background-repeat: no-repeat;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -318,10 +318,39 @@
 
 /* Espaço para a barra de abas do celular e a área segura do iPhone. */
 .pb-tabbar {
-  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 768px) {
   .pb-tabbar {
     padding-bottom: 0;
   }
+}
+
+/* Barra de rolagem discreta para trilho recolhido e abas horizontais no celular. */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Scrollbar fina adaptada ao tema claro/escuro para painéis roláveis (ranking do mapa, sidebar). */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: var(--color-border);
+  border-radius: 9999px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-muted-foreground);
 }

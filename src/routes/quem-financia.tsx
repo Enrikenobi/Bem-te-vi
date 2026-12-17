@@ -152,6 +152,7 @@ function QuemFinanciaPage() {
         <ErrorState
           title="Falha ao carregar"
           description="Não foi possível carregar os municípios."
+          onRetry={retry}
         />
       )}
       {!isLoading && !error && comContas.length === 0 && (
@@ -169,7 +170,7 @@ function QuemFinanciaPage() {
               {uf === "todas" ? " no Brasil" : ` em ${uf}`}.
             </p>
             <Select value={uf} onValueChange={setUf}>
-              <SelectTrigger className="h-9 w-full md:w-44" aria-label="Filtrar por estado">
+              <SelectTrigger className="h-10 w-full md:h-9 md:w-44" aria-label="Filtrar por estado">
                 <SelectValue placeholder="UF" />
               </SelectTrigger>
               <SelectContent>
@@ -230,7 +231,7 @@ function QuemFinanciaPage() {
                 value: k,
                 label: LISTAS[k].rotulo,
               }))}
-              className="flex-wrap self-start"
+              className="self-start"
             />
             <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               {atual.explicacao}

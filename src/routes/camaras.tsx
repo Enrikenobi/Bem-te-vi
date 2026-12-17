@@ -10,6 +10,13 @@ import { SectionHeading } from "@/components/section-heading";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Card } from "@/components/ui/card";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -144,7 +151,39 @@ function CamarasPage() {
               description="Cidades pequenas pagam mais por habitante: a câmara tem custo mínimo (no mínimo 9 vereadores, sede, servidores) dividido por pouca gente."
             />
             <Card className="overflow-hidden p-0">
-              <div className="overflow-x-auto">
+              <ul className="divide-y divide-border md:hidden">
+                {data.faixas.map((f) => (
+                  <li key={f.faixa} className="flex flex-col gap-2 px-4 py-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[0.9375rem] font-semibold">{f.faixa} hab.</span>
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {formatNum(f.municipios)} cidades · {f.vereadoresMediana ?? "—"} vereadores
+                      </span>
+                    </div>
+                    <dl className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs">
+                      <div>
+                        <dt className="text-[0.7rem] text-muted-foreground">Por hab.</dt>
+                        <dd className="font-semibold tabular-nums">
+                          {f.porHabitante ? reaisCheio(f.porHabitante.mediana) : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[0.7rem] text-muted-foreground">Por vereador</dt>
+                        <dd className="tabular-nums">
+                          {f.porVereador ? formatReais(f.porVereador.mediana) : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[0.7rem] text-muted-foreground">Rec. própria</dt>
+                        <dd className="tabular-nums">
+                          {f.pctReceitaPropria ? pct1(f.pctReceitaPropria.mediana) : "—"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -212,22 +251,77 @@ function CamarasPage() {
                 options={ordens}
                 ariaLabel="Ordenar por"
               />
-              <select
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                value={faixa}
-                onChange={(e) => setFaixa(e.target.value)}
-                aria-label="Tamanho da cidade"
-              >
-                <option value="todas">Todas as cidades</option>
-                {data.faixas.map((f) => (
-                  <option key={f.faixa} value={f.faixa}>
-                    {f.faixa} habitantes
-                  </option>
-                ))}
-              </select>
+              <Select value={faixa} onValueChange={setFaixa}>
+                <SelectTrigger
+                  aria-label="Tamanho da cidade"
+                  className="h-10 w-full sm:w-56 md:h-9"
+                >
+                  <SelectValue placeholder="Tamanho da cidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todas">Todas as cidades</SelectItem>
+                  {data.faixas.map((f) => (
+                    <SelectItem key={f.faixa} value={f.faixa}>
+                      {f.faixa} habitantes
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <Card className="overflow-hidden p-0">
-              <div className="overflow-x-auto">
+              <ol className="divide-y divide-border md:hidden">
+                {ranking.map((r, i) => (
+                  <li key={r.codigoIbge} className="flex flex-col gap-2 px-4 py-3">
+                    <div className="flex items-baseline gap-2">
+                      <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <Link
+                          to="/municipios/$id"
+                          params={{ id: municipioPathParam({ id: r.codigoIbge, nome: r.nome }) }}
+                          className="font-semibold text-primary underline-offset-4 hover:underline"
+                        >
+                          {r.nome}
+                        </Link>
+                        <span className="ml-1.5 text-xs text-muted-foreground">
+                          {r.uf} · {r.faixa}
+                        </span>
+                      </span>
+                      <span className="font-numeric shrink-0 text-sm font-bold text-primary">
+                        {ordem === "porHabitante"
+                          ? r.porHabitante != null
+                            ? reaisCheio(r.porHabitante)
+                            : "—"
+                          : ordem === "porVereador"
+                            ? r.porVereador != null
+                              ? formatReais(r.porVereador)
+                              : "—"
+                            : pct1(r.pctReceitaPropria)}
+                      </span>
+                    </div>
+                    <dl className="grid grid-cols-3 gap-2 pl-8 text-xs">
+                      <div>
+                        <dt className="text-muted-foreground">Por hab.</dt>
+                        <dd className="tabular-nums">
+                          {r.porHabitante != null ? reaisCheio(r.porHabitante) : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Por vereador</dt>
+                        <dd className="tabular-nums">
+                          {r.porVereador != null ? formatReais(r.porVereador) : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Rec. própria</dt>
+                        <dd className="tabular-nums">{pct1(r.pctReceitaPropria)}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ol>
+              <div className="hidden overflow-x-auto md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>

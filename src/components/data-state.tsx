@@ -71,7 +71,7 @@ function LoadingState({
 
 function ErrorState({
   className,
-  description = "Nao foi possivel carregar os dados neste momento.",
+  description = "Não foi possível carregar os dados neste momento.",
   onRetry,
   title = "Falha ao carregar",
 }: Partial<DataStateProps> & { onRetry?: () => void }) {

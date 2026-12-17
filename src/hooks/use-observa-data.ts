@@ -63,8 +63,7 @@ function useObservaDomainQuery({ maisRecente = false }: { maisRecente?: boolean 
     staleTime: 5 * 60 * 1000,
   });
 
-  const initial = useMemo(() => getInitialObservaDomainData(), []);
-  const data = isHydrated ? query.data : initial;
+  const data = isHydrated ? query.data : getInitialObservaDomainData();
   // Enquanto o snapshot não chega, as telas mostram o esqueleto de carregamento
   // em vez dos números do mock.
   const isLoading = query.isLoading || Boolean(data.source.isPending);
@@ -442,20 +441,25 @@ export function useDashboardData() {
   return useMemo(() => {
     const domain = query.data.data;
     const alertas = alertasDasContas(domain.municipios, anoRgf(query.data.source));
-    const totalReceita = domain.municipios.reduce((sum, municipio) => sum + municipio.receita, 0);
-    const totalDespesa = domain.municipios.reduce((sum, municipio) => sum + municipio.despesa, 0);
-    const topReceitaPerCapita = [...domain.municipios]
-      .sort((a, b) => b.receitaPerCapita - a.receitaPerCapita)
-      .slice(0, 10);
+    let criticalAlerts = 0;
+    for (let i = 0; i < alertas.length; i++) {
+      if (alertas[i].level === "Crítico") criticalAlerts++;
+    }
+    let totalReceita = 0;
+    let totalDespesa = 0;
+    for (let i = 0; i < domain.municipios.length; i++) {
+      totalReceita += domain.municipios[i].receita;
+      totalDespesa += domain.municipios[i].despesa;
+    }
 
     return repositoryState(
       query.data,
       {
         alertas,
         composicaoDespesas: domain.composicaoDespesas,
+        criticalAlerts,
         municipios: domain.municipios,
         serieReceitaDespesa: domain.serieReceitaDespesa,
-        topReceitaPerCapita,
         totalDespesa,
         totalReceita,
       },

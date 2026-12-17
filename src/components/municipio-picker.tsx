@@ -61,13 +61,16 @@ export function MunicipioPicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("h-9 w-64 justify-between font-normal", className)}
+          className={cn("h-10 w-full justify-between font-normal sm:w-64 md:h-9", className)}
         >
           <span className="truncate">{label}</span>
           <ChevronsUpDown aria-hidden className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-0" align="start">
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] min-w-[260px] p-0"
+        align="start"
+      >
         <Command shouldFilter={false}>
           <CommandInput
             placeholder="Nome, nome/UF ou código IBGE"

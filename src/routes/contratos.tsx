@@ -196,7 +196,11 @@ function ContratosPage() {
 
       {carregando && <DataSkeleton rows={8} />}
       {error && (
-        <ErrorState title="Falha ao carregar" description="Não foi possível carregar os dados." />
+        <ErrorState
+          title="Falha ao carregar"
+          description="Não foi possível carregar os dados."
+          onRetry={retry}
+        />
       )}
       {!carregando && !error && (!nacional || comContratos.length === 0) && (
         <EmptyState
@@ -219,7 +223,10 @@ function ContratosPage() {
             </p>
             {lista !== "fornecedores" && (
               <Select value={uf} onValueChange={setUf}>
-                <SelectTrigger className="h-10 w-full md:w-44" aria-label="Filtrar por estado">
+                <SelectTrigger
+                  className="h-10 w-full md:h-9 md:w-44"
+                  aria-label="Filtrar por estado"
+                >
                   <SelectValue placeholder="UF" />
                 </SelectTrigger>
                 <SelectContent>
@@ -263,7 +270,7 @@ function ContratosPage() {
                 { value: "concentracao", label: "Mais concentradas" },
                 { value: "total", label: "Maior gasto" },
               ]}
-              className="flex-wrap self-start"
+              className="self-start"
             />
             <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               {explicacao[lista]}

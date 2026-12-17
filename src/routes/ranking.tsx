@@ -95,81 +95,83 @@ function RankingPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Ranking"
+        title="Ranking Nacional"
         description="Classificação dos municípios por indicadores fiscais, transparência e dependência de transferências."
-        actions={
-          <>
-            <Select value={scope} onValueChange={(v) => setScope(v as RankingScope)}>
-              <SelectTrigger className="h-9 w-36">
+      />
+
+      <DataFreshness source={source} onRetry={retry} />
+
+      <Card className="p-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+          <Select value={scope} onValueChange={(v) => setScope(v as RankingScope)}>
+            <SelectTrigger aria-label="Escopo do ranking" className="h-10 w-full md:h-9 lg:w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="nacional">Nacional</SelectItem>
+              <SelectItem value="estadual">Estadual</SelectItem>
+              <SelectItem value="regional">Regional</SelectItem>
+            </SelectContent>
+          </Select>
+          {scope === "estadual" && (
+            <Select value={uf} onValueChange={setUf}>
+              <SelectTrigger aria-label="Filtrar por UF" className="h-10 w-full md:h-9 lg:w-32">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="nacional">Nacional</SelectItem>
-                <SelectItem value="estadual">Estadual</SelectItem>
-                <SelectItem value="regional">Regional</SelectItem>
-              </SelectContent>
-            </Select>
-            {scope === "estadual" && (
-              <Select value={uf} onValueChange={setUf}>
-                <SelectTrigger className="h-9 w-28">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todas">UFs</SelectItem>
-                  {ufs.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            {scope === "regional" && (
-              <Select value={regiao} onValueChange={setRegiao}>
-                <SelectTrigger className="h-9 w-44">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todas">Regiões</SelectItem>
-                  {regioes.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <Select value={metricKey} onValueChange={(v) => setInd(v as RankingMetricKey)}>
-              <SelectTrigger className="h-9 w-56">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {availableMetrics.map((i) => (
-                  <SelectItem key={i.key} value={i.key}>
-                    {i.label}
+                <SelectItem value="todas">Todas as UFs</SelectItem>
+                {ufs.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </>
-        }
-      />
-
-      <DataFreshness source={source} onRetry={retry} />
+          )}
+          {scope === "regional" && (
+            <Select value={regiao} onValueChange={setRegiao}>
+              <SelectTrigger aria-label="Filtrar por região" className="h-10 w-full md:h-9 lg:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todas">Todas as regiões</SelectItem>
+                {regioes.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Select value={metricKey} onValueChange={(v) => setInd(v as RankingMetricKey)}>
+            <SelectTrigger aria-label="Indicador do ranking" className="h-10 w-full md:h-9 lg:w-60">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {availableMetrics.map((i) => (
+                <SelectItem key={i.key} value={i.key}>
+                  {i.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </Card>
 
       {isLoading && <DataSkeleton rows={6} />}
 
       {error && (
         <ErrorState
           title="Falha ao carregar ranking"
-          description="Nao foi possivel carregar os municipios para classificacao."
+          description="Não foi possível carregar os municípios para classificação."
+          onRetry={retry}
         />
       )}
 
       {!isLoading && !error && filtered.length === 0 && (
         <EmptyState
           title="Nenhum município no ranking"
-          description="Altere escopo, UF, regiao ou indicador para recalcular a classificacao."
+          description="Altere escopo, UF, região ou indicador para recalcular a classificação."
         />
       )}
 
@@ -214,7 +216,43 @@ function RankingPage() {
           </div>
 
           <Card className="overflow-hidden p-0">
-            <div className="overflow-x-auto">
+            <ol className="divide-y divide-border md:hidden">
+              {filtered.map((row, i) => (
+                <li key={row.municipio.id}>
+                  <Link
+                    to="/municipios/$id"
+                    params={{ id: municipioPathParam(row.municipio) }}
+                    className="flex items-center gap-3 px-4 py-3 active:bg-muted/60"
+                  >
+                    <span className="w-8 shrink-0 font-numeric text-sm font-semibold tabular-nums text-primary">
+                      #{i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[0.9375rem] font-semibold text-foreground">
+                        {row.municipio.nome}
+                        <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                          {row.municipio.uf}
+                        </span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {row.analytics.regiao} · {row.municipio.porte}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="font-numeric text-sm font-bold tabular-nums text-primary">
+                        {formatRankingMetricValue(row.value, activeMetric)}
+                      </div>
+                      {temScore && metricKey !== "score" && (
+                        <div className="text-[11px] tabular-nums text-muted-foreground">
+                          Score {row.analytics.score ?? "—"}
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            <div className="hidden overflow-x-auto md:block">
               <Table>
                 <TableHeader>
                   <TableRow>

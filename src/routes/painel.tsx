@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Building2, Wallet, Receipt, AlertTriangle, Download, Filter } from "lucide-react";
+import { Building2, Wallet, Receipt, AlertTriangle, Download, Map as MapIcon } from "lucide-react";
+import { startTransition, useEffect, useState } from "react";
 import { BarList } from "@/components/charts/bar-list";
 
 import { PageHeader } from "@/components/page-header";
@@ -11,6 +12,8 @@ import { TopMunicipiosChart } from "@/components/dashboard/top-municipios-chart"
 import { SeverityBadge } from "@/components/severity-badge";
 import { DataFreshness, DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -36,18 +39,45 @@ export const Route = createFileRoute("/painel")({
   component: Dashboard,
 });
 
+/**
+ * Libera o primeiro paint da página (cabeçalho + KPIs) antes de montar os SVGs pesados do Recharts,
+ * reduzindo drasticamente o INP na navegação da landing para o painel.
+ */
+function useAfterFirstPaint() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      startTransition(() => setReady(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return ready;
+}
+
+function ChartPlaceholder({ className }: { className?: string }) {
+  return (
+    <Card className={`flex flex-col gap-4 p-5 md:p-6 ${className ?? ""}`}>
+      <div className="space-y-2">
+        <Skeleton className="h-5 w-44" />
+        <Skeleton className="h-3.5 w-64" />
+      </div>
+      <Skeleton className="h-64 w-full rounded-xl md:h-72" />
+    </Card>
+  );
+}
+
 function Dashboard() {
+  const chartsReady = useAfterFirstPaint();
   const { data, error, isLoading, retry, source } = useDashboardData();
   const {
     alertas,
     composicaoDespesas,
+    criticalAlerts,
     municipios,
     serieReceitaDespesa,
-    topReceitaPerCapita,
     totalDespesa,
     totalReceita,
   } = data;
-  const criticalAlerts = alertas.filter((a) => a.level === "Crítico").length;
   // Variação entre os dois últimos pontos da série (anos no snapshot real).
   const [previousPoint, lastPoint] = serieReceitaDespesa.slice(-2);
   const growth = (key: "receita" | "despesa") => {
@@ -63,17 +93,25 @@ function Dashboard() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Visão Geral"
-        eyebrow="Exercício 2025 · municípios brasileiros"
+        eyebrow={
+          source.fiscalYear
+            ? `Exercício ${source.fiscalYear} · municípios brasileiros`
+            : "Municípios brasileiros"
+        }
         description="Panorama das finanças municipais: quanto se arrecada, onde se gasta e quais municípios merecem atenção."
         actions={
           <>
-            <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs">
-              <Filter className="h-3.5 w-3.5" />
-              Filtros
+            <Button asChild variant="outline" size="sm" className="h-10 gap-1.5 text-xs md:h-9">
+              <Link to="/mapa">
+                <MapIcon className="h-3.5 w-3.5" />
+                Ver no mapa
+              </Link>
             </Button>
-            <Button size="sm" className="h-9 gap-1.5 text-xs">
-              <Download className="h-3.5 w-3.5" />
-              Exportar
+            <Button asChild size="sm" className="h-10 gap-1.5 text-xs md:h-9">
+              <Link to="/relatorios">
+                <Download className="h-3.5 w-3.5" />
+                Baixar dados
+              </Link>
             </Button>
           </>
         }
@@ -86,14 +124,15 @@ function Dashboard() {
       {error && (
         <ErrorState
           title="Falha ao carregar dashboard"
-          description="Nao foi possivel carregar os indicadores consolidados."
+          description="Não foi possível carregar os indicadores consolidados."
+          onRetry={retry}
         />
       )}
 
       {!isLoading && !error && municipios.length === 0 && (
         <EmptyState
           title="Nenhum município disponível"
-          description="A base carregada nao retornou municipios para compor o dashboard."
+          description="A base carregada não retornou municípios para compor o painel."
         />
       )}
 
@@ -140,7 +179,11 @@ function Dashboard() {
             description="Como o dinheiro entra e para onde vai"
           />
           <div className="-mt-2 grid gap-4 lg:grid-cols-3">
-            <FiscalFlowChart data={serieReceitaDespesa} className="lg:col-span-2" />
+            {chartsReady ? (
+              <FiscalFlowChart data={serieReceitaDespesa} className="lg:col-span-2" />
+            ) : (
+              <ChartPlaceholder className="lg:col-span-2" />
+            )}
 
             <ChartCard
               title="Para onde vai o dinheiro"
@@ -160,7 +203,7 @@ function Dashboard() {
             description="Quem arrecada mais por habitante e o que o monitoramento encontrou"
           />
           <div className="-mt-2 grid gap-4 lg:grid-cols-2">
-            <TopMunicipiosChart municipios={municipios} />
+            {chartsReady ? <TopMunicipiosChart municipios={municipios} /> : <ChartPlaceholder />}
 
             <ChartCard
               title="Alertas das contas"
