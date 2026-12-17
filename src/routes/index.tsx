@@ -3,7 +3,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
   BookOpen,
-  Building2,
   Database,
   FileSignature,
   Github,
@@ -21,6 +20,7 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 
+import { AppFooter } from "@/components/app-footer";
 import { BrandMark } from "@/components/app-sidebar";
 import { BuscaGlobal } from "@/components/busca-global";
 import { DataSourceBanner } from "@/components/data-source-banner";
@@ -96,17 +96,17 @@ function LandingPage() {
   const n = useNumeros();
 
   return (
-    <div className="pb-tabbar min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <LandingHeader />
       <DataSourceBanner />
-      <main id="conteudo">
+      <main id="conteudo" className="flex-1">
         <Hero n={n} />
         <NumerosFaixa n={n} />
         <Descobertas />
         <ComoFunciona />
         <CodigoAberto />
       </main>
-      <LandingFooter />
+      <AppFooter variant="landing" />
       <TabBarLanding />
     </div>
   );
@@ -560,36 +560,6 @@ function CodigoAberto() {
         </div>
       </div>
     </section>
-  );
-}
-
-// --------------------------------------------------------------------- rodapé
-
-function LandingFooter() {
-  return (
-    <footer className="border-t border-border">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between md:px-6">
-        <div className="flex items-center gap-2">
-          <BrandMark className="h-6 w-6 shrink-0" />
-          <span>Bem-te-vi · dados públicos municipais</span>
-        </div>
-        <nav aria-label="Rodapé" className="flex flex-wrap gap-x-5 gap-y-2">
-          <Link to="/painel" className="hover:text-foreground">
-            Painel
-          </Link>
-          <Link to="/municipios" className="inline-flex items-center gap-1 hover:text-foreground">
-            <Building2 aria-hidden className="h-3.5 w-3.5" />
-            Municípios
-          </Link>
-          <Link to="/metodologia" className="hover:text-foreground">
-            Metodologia e fontes
-          </Link>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-foreground">
-            GitHub
-          </a>
-        </nav>
-      </div>
-    </footer>
   );
 }
 

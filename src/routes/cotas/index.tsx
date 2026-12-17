@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
 import { SearchInput } from "@/components/search-input";
 import { SegmentedControl } from "@/components/segmented-control";
+import { SourceNote } from "@/components/source-note";
 import { Card } from "@/components/ui/card";
 import {
   Select,
@@ -284,8 +285,7 @@ function CotasPage() {
 
           <Ranking key={`${ano}-${casa}-${uf}`} linhas={linhas} />
 
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Fontes:{" "}
+          <SourceNote title="Fontes e notas">
             <a
               href={data.fontes.camara.url}
               target="_blank"
@@ -307,7 +307,7 @@ function CotasPage() {
             Atualizado em {new Date(`${data.atualizado}T12:00:00`).toLocaleDateString("pt-BR")}. O
             ano é o da competência informada pela Casa. Valores líquidos: devoluções e compensações
             de passagens entram com sinal negativo.
-          </p>
+          </SourceNote>
         </>
       )}
     </div>

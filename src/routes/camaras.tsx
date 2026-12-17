@@ -8,6 +8,7 @@ import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
 import { SegmentedControl } from "@/components/segmented-control";
+import { SourceNote } from "@/components/source-note";
 import { Card } from "@/components/ui/card";
 import {
   Select,
@@ -405,11 +406,11 @@ function CamarasPage() {
             </section>
           )}
 
-          <p className="text-xs text-muted-foreground">
-            Fontes: TSE (candidatos, votação e bens declarados) e SICONFI/Tesouro Nacional (DCA e
-            Relatório de Gestão Fiscal do Poder Legislativo). O gasto individual de cada vereador
-            (verba de gabinete, diárias) não tem base nacional: fica no portal de cada câmara.
-          </p>
+          <SourceNote title="Fontes e escopo">
+            TSE (candidatos, votação e bens declarados) e SICONFI/Tesouro Nacional (DCA e Relatório
+            de Gestão Fiscal do Poder Legislativo). O gasto individual de cada vereador (verba de
+            gabinete, diárias) não tem base nacional: fica no portal de cada câmara.
+          </SourceNote>
         </>
       )}
     </div>

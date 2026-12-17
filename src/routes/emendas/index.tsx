@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
 import { SearchInput } from "@/components/search-input";
 import { SegmentedControl } from "@/components/segmented-control";
+import { SourceNote } from "@/components/source-note";
 import { Card } from "@/components/ui/card";
 import {
   Select,
@@ -277,8 +278,7 @@ function EmendasPage() {
 
           <Ranking key={`${ano}-${tipo}`} linhas={linhas} coluna={TIPOS[tipo].coluna} />
 
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Fonte:{" "}
+          <SourceNote title="Fonte e notas">
             <a
               href={data.fonteUrl}
               target="_blank"
@@ -291,7 +291,7 @@ function EmendasPage() {
             Pagamentos a empresas, entidades e governos estaduais ficam de fora. Emendas de relator
             (2020–2022) e emendas sem autor informado não entram no ranking, mas entram no total. Os
             valores da página “Quem financia” vêm do Tesouro Transparente e podem ser diferentes.
-          </p>
+          </SourceNote>
         </>
       )}
     </div>

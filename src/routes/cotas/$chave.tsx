@@ -6,6 +6,7 @@ import { DataSkeleton, ErrorState } from "@/components/data-state";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
+import { SourceNote } from "@/components/source-note";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -325,8 +326,7 @@ function ParlamentarPage() {
             </>
           )}
 
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Fonte:{" "}
+          <SourceNote title="Fonte">
             <a
               href={data.fonteUrl}
               target="_blank"
@@ -336,7 +336,7 @@ function ParlamentarPage() {
               {data.fonte}
             </a>
             ; situação dos CNPJs pela Receita Federal. Partido e UF são os da nota mais recente.
-          </p>
+          </SourceNote>
         </>
       )}
     </div>

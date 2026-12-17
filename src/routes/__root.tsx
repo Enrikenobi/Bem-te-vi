@@ -14,6 +14,7 @@ import { Analytics } from "@vercel/analytics/react";
 
 import appCss from "../styles.css?url";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { AppFooter } from "@/components/app-footer";
 import { AppSidebar } from "@/components/app-sidebar";
 import { TopBar } from "@/components/top-bar";
 import { TabBar } from "@/components/tab-bar";
@@ -189,10 +190,11 @@ function RootComponent() {
           <DataSourceBanner />
           <main
             id="conteudo"
-            className="pb-tabbar mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 md:px-6 md:py-8 lg:px-10"
+            className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-10 pt-6 md:px-6 md:pb-12 md:pt-8 lg:px-10"
           >
             <Outlet />
           </main>
+          <AppFooter />
           <TabBar />
         </SidebarInset>
       </SidebarProvider>
