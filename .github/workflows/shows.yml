@@ -35,11 +35,15 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Às vezes o PNCP recusa todas as conexões de uma máquina. O job publicar tenta de novo, de outra.
       - name: PNCP ${{ matrix.uf }}
+        id: coleta
+        continue-on-error: true
         working-directory: etl
         run: python -m observa_etl.shows coletar --uf ${{ matrix.uf }} --data-dir ../public/data/v2 --out ../work/shows-${{ matrix.uf }}.json
 
       - uses: actions/upload-artifact@v4
+        if: ${{ steps.coleta.outcome == 'success' }}
         with:
           name: shows-${{ matrix.uf }}
           path: work/shows-${{ matrix.uf }}.json
@@ -50,7 +54,7 @@ jobs:
     # Publica mesmo se alguma UF falhar: ela fica com os dados anteriores.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       # Parte da ponta atual da branch, que pode ter andado durante a rodada.
       - uses: actions/checkout@v4
@@ -66,6 +70,16 @@ jobs:
           path: work
           pattern: shows-*
           merge-multiple: true
+
+      - name: Tentar de novo as UFs que falharam
+        working-directory: etl
+        run: |
+          for arquivo in ../public/data/v2/shows/*.json; do
+            uf=$(basename "$arquivo" .json)
+            [ -f "../work/shows-$uf.json" ] && continue
+            echo "Nova tentativa: $uf"
+            python -m observa_etl.shows coletar --uf "$uf" --data-dir ../public/data/v2 --out "../work/shows-$uf.json" || break
+          done
 
       - name: Atualizar arquivos do site
         working-directory: etl
@@ -83,3 +97,13 @@ jobs:
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push
           fi
+
+      # Os dados já foram gravados; o erro só avisa que alguma UF ficou com a semana anterior.
+      - name: Conferir se vieram todas as UFs
+        run: |
+          faltam=""
+          for arquivo in public/data/v2/shows/*.json; do
+            uf=$(basename "$arquivo" .json)
+            [ -f "work/shows-$uf.json" ] || faltam="$faltam $uf"
+          done
+          if [ -n "$faltam" ]; then echo "::error::Sem resposta do PNCP para:$faltam"; exit 1; fi

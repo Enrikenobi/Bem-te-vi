@@ -7,13 +7,18 @@ permissions:
 jobs:
   sonda:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - working-directory: etl
         run: |
-          python3 - <<'PY'
-          from observa_etl import pncp
+          python3 -u - <<'PY'
+          from observa_etl import pncp, http
+          pncp.fetch_bytes = lambda u, **k: http.fetch_bytes(u, use_cache=False, timeout=60, retries=2)
           def show(rot, path, **p):
               pag = 1
               while True:
