@@ -190,12 +190,13 @@ export function useMunicipioDetalhe(id: string | null) {
       emendas: [],
       shows: null,
       saude: null,
+      educacao: null,
       contratosPncp: null,
       pisos: null,
     } satisfies Pick<
       MunicipioDetalheData,
       "indicadores" | "serieHistorica" | "contas" | "fontes" | "emendas"
-    > & { shows: null; saude: null; contratosPncp: null; pisos: null };
+    > & { shows: null; saude: null; educacao: null; contratosPncp: null; pisos: null };
     const noRefetch = () => Promise.resolve();
     if (!id) return { ...empty, error: null, isLoading: false, refetch: noRefetch };
     if (!fromFile) {
@@ -208,6 +209,7 @@ export function useMunicipioDetalhe(id: string | null) {
         emendas: empty.emendas,
         shows: null,
         saude: null,
+        educacao: null,
         contratosPncp: null,
         pisos: null,
         error: null,
@@ -223,6 +225,7 @@ export function useMunicipioDetalhe(id: string | null) {
       emendas: query.data?.emendas ?? empty.emendas,
       shows: query.data?.shows ?? null,
       saude: query.data?.saude ?? null,
+      educacao: query.data?.educacao ?? null,
       contratosPncp: query.data?.contratosPncp ?? null,
       pisos: query.data?.pisos ?? null,
       error: toError(query.error),
@@ -281,6 +284,7 @@ export function useMunicipioProfileData(id: string) {
           emendas: [],
           shows: null,
           saude: null,
+          educacao: null,
           contratosPncp: null,
           pisos: null,
           contratos: [],
@@ -305,6 +309,7 @@ export function useMunicipioProfileData(id: string) {
         emendas: detalhe.emendas,
         shows: detalhe.shows,
         saude: detalhe.saude,
+        educacao: detalhe.educacao,
         contratosPncp: detalhe.contratosPncp,
         pisos: detalhe.pisos,
         contratos: domain.contratosMunicipais.filter((item) => item.municipioId === id),

@@ -26,6 +26,8 @@ Saída (formato em `src/lib/api/contracts-v2.ts`):
 | SICONFI RGF (último período do ano) | despesa com pessoal sobre a RCL, caixa livre depois dos restos a pagar, dívida (estados) | `.../tt/rgf` (RGF completo ou Simplificado, conforme a periodicidade da prefeitura no extrato) |
 | SICONFI RREO 6º bimestre, anexo 14 (RREO completo ou, nas cidades pequenas, "RREO Simplificado") | % aplicado e mínimo em educação (MDE), FUNDEB em salários e saúde (ASPS), de municípios e estados (`pisos`, colunas `educacaoPct`, `fundebPct`, `saudePct`). Os anexos 08 e 12 não saem na API | `.../tt/rreo` |
 | Tesouro Transparente, CAPAG | nota A+ a D e os 3 indicadores, municípios (XLSX) e estados (CSV), publicação mais recente | datasets `capag-municipios` e `capag-estados` |
+| INEP, IDEB por município | IDEB observado de todas as edições, anos iniciais e finais, redes municipal, estadual e pública (`ideb.json`; colunas `idebIniciais` e `idebFinais` = rede municipal na última edição). Baixado por `scripts/ideb_ano.sh` | `download.inep.gov.br/ideb/resultados/divulgacao_{etapa}_municipios_{ano}.zip` |
+| SI-PNI via TabNet, "Imunizações - Cobertura" | cobertura de BCG, rotavírus, penta, pneumocócica, pólio, meningocócica C e tríplice viral D1 nos 3 últimos anos publicados (o TabNet vai até 2022; de 2023 em diante o Ministério só publica em painel, sem download). Colunas `vacinasNaMeta` e `vacinasTotal` | `tabnet.datasus.gov.br/cgi/webtabx.exe?bd_pni/cpnibr.def` (só http) |
 | Tesouro Transparente, emendas | emendas individuais e de bancada pagas, com transferências especiais ("Pix"), por ente e ano | dataset `emendas-parlamentares-individuais-e-de-bancada` |
 
 ## Etapas
@@ -37,6 +39,10 @@ Saída (formato em `src/lib/api/contracts-v2.ts`):
 3. `estados`: DCA e RGF dos 27 governos estaduais, em paralelo às UFs.
 4. `publicar`: junta tudo e grava os arquivos. Se o job de uma UF falhar, os
    municípios dela ficam com a publicação anterior.
+5. `ideb` e `vacinas`: rodam em paralelo; se o INEP ou o TabNet falharem, o
+   `publicar` usa o `ideb.json` ou o `vacinas.json` já publicado. A etapa
+   `enriquecer` (workflow `resultados.yml`, manual) junta os dois aos arquivos
+   publicados sem refazer o ETL inteiro, por exemplo quando sai um IDEB novo.
 
 ## Rodar
 
@@ -85,8 +91,8 @@ cobertura ser contada, e não aparecem nas telas de finanças.
 ## O que ainda é simulado
 
 A lista fica em `metadata.camposSimulados` e aparece no aviso do site:
-IDHM, IDEB, mortalidade infantil, cobertura vacinal, eficiência, score
-municipal e contratos. No snapshot real, `idh` e `eficiencia` vêm `null` e
+IDHM, eficiência e score municipal (IDEB, mortalidade infantil, cobertura
+vacinal e contratos já vêm de fonte oficial e saem da lista quando publicados). No snapshot real, `idh` e `eficiencia` vêm `null` e
 contratos e alertas fixos vêm vazios; os alertas exibidos são derivados das
 regras analíticas sobre os dados reais.
 

@@ -49,6 +49,12 @@ export type Municipio = {
   fundebPct?: number | null;
   /** % aplicado em saúde (piso 15% para municípios). */
   saudePct?: number | null;
+  /** IDEB da rede municipal na última edição (INEP): anos iniciais e anos finais. */
+  idebIniciais?: number | null;
+  idebFinais?: number | null;
+  /** Vacinas do calendário infantil que bateram a meta no último ano (SI-PNI), de vacinasTotal. */
+  vacinasNaMeta?: number | null;
+  vacinasTotal?: number | null;
 };
 
 const UFs = [
