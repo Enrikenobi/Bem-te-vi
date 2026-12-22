@@ -64,6 +64,12 @@ inexigibilidades municipais (um job por mês de publicação), cruza com os cont
 listado no site (modalidade, amparo legal e orçamento sigiloso). Os detalhes já consultados ficam no
 cache do Actions entre execuções. Textos neutros: nada afirma irregularidade.
 
+`.github/workflows/shows.yml` roda toda terça (`observa_etl/shows.py`) e atualiza só os shows: lê no
+PNCP as inexigibilidades publicadas no mês passado e no atual, troca as desse período em
+`public/data/v2/shows/{UF}.json` e refaz o bloco `shows` das cidades e as colunas dos índices. UF que
+falhar fica como estava, e a semana seguinte cobre o mesmo período. A leitura dos dois últimos anos
+inteiros continua no `etl.yml`, todo mês.
+
 `.github/workflows/fornecedores.yml` roda no dia 14 e gera
 `public/data/v2/sinais/fornecedores/municipios/{ibge}.json` (fases 2 a 4, `observa_etl/fornecedores.py`)
 com o que os dados oficiais mostram dos fornecedores publicados no site: abertura, situação e capital

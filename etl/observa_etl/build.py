@@ -800,10 +800,7 @@ def build_publicacao(base: dict, partes: list[dict], *, anterior: Path | None = 
         if contratos_pncp:
             detalhes[codigo]["contratosPncp"] = contratos_pncp
         if shows is not None:
-            detalhes[codigo]["shows"] = {
-                "totais": [{"ano": a, **t} for a, t in sorted(pncp.totais_por_ano(contratos_shows).items())],
-                "contratos": sorted(contratos_shows, key=lambda c: -c["valor"])[:50],
-            }
+            detalhes[codigo]["shows"] = pncp.detalhe_shows(contratos_shows)
 
     if reaproveitados:
         log.warning("%d municípios de UFs sem job concluído usam a publicação anterior", reaproveitados)
@@ -892,7 +889,7 @@ def build_publicacao(base: dict, partes: list[dict], *, anterior: Path | None = 
         indice["fontesDados"].append({"id": "pncp-contratos", "nome": f"PNCP (contratos das prefeituras, {contratos_ano})", "orgao": "Ministério da Gestão", "periodicidade": "Anual", "ultimaAtualizacao": hoje})
     if shows is not None:
         indice["metadata"]["fontes"].append("pncp")
-        indice["fontesDados"].append({"id": "pncp", "nome": "PNCP (contratações de shows)", "orgao": "Ministério da Gestão", "periodicidade": "Mensal", "ultimaAtualizacao": hoje})
+        indice["fontesDados"].append({"id": "pncp", "nome": "PNCP (contratações de shows)", "orgao": "Ministério da Gestão", "periodicidade": "Semanal", "ultimaAtualizacao": hoje})
     if saude:
         obitos = nascidos = 0
         for por_ano in saude["municipios"].values():
