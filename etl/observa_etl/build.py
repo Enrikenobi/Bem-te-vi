@@ -991,6 +991,12 @@ def juntar_shows(partes_shows: list[dict], ufs: list[str], anterior: Path | None
     return shows, por_uf
 
 
+def nomes_municipios(indice: dict) -> dict[str, str]:
+    col = {nome: i for i, nome in enumerate(indice["colunas"]["municipio"])}
+    nomes = {linha[col["codigoIbge"]]: linha[col["nome"]] for linha in indice["municipios"]}
+    return {**nomes, **{codigo: nome for codigo, nome, *_ in indice["semDados"]}}
+
+
 def publicar(indice: dict, detalhes: dict[str, dict], sitemap: str, out_dir: Path, sitemap_path: Path | None, estados: dict | None = None, anteriores: dict[int, dict] | None = None, shows_por_uf: dict[str, dict] | None = None) -> None:
     municipios_dir = out_dir / "municipios"
     municipios_dir.mkdir(parents=True, exist_ok=True)
@@ -1011,6 +1017,8 @@ def publicar(indice: dict, detalhes: dict[str, dict], sitemap: str, out_dir: Pat
         write_json(out_dir / "estados.json", estados)
     for uf, parte in (shows_por_uf or {}).items():
         write_json(out_dir / "shows" / f"{uf}.json", parte)
+    if shows_por_uf:
+        write_json(out_dir / "shows-recentes.json", pncp.recentes(list(shows_por_uf.values()), nomes_municipios(indice), date.today()))
     if sitemap_path:
         sitemap_path.write_text(sitemap, encoding="utf-8")
 

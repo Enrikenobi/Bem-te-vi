@@ -15,6 +15,7 @@ import {
   contratosNacionalSchema,
   indiceV2Schema,
   municipioDetalheSchema,
+  showsRecentesSchema,
 } from "@/lib/api/contracts-v2";
 
 const pasta = "public/data/v2";
@@ -41,6 +42,13 @@ describe.runIf(existsSync(`${pasta}/indice.json`))("dados publicados", () => {
 describe.runIf(existsSync(`${pasta}/contratos.json`))("contratos publicados", () => {
   it("contratos.json segue o schema", () => {
     const r = contratosNacionalSchema.safeParse(ler("contratos.json"));
+    expect(r.success ? [] : r.error.issues.slice(0, 3)).toEqual([]);
+  });
+});
+
+describe.runIf(existsSync(`${pasta}/shows-recentes.json`))("shows recentes publicados", () => {
+  it("shows-recentes.json segue o schema", () => {
+    const r = showsRecentesSchema.safeParse(ler("shows-recentes.json"));
     expect(r.success ? [] : r.error.issues.slice(0, 3)).toEqual([]);
   });
 });

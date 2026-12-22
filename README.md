@@ -96,6 +96,7 @@ servidos pelo site:
 | `municipios/{ibge}.json`        | série histórica e indicadores de um município                                                                              |
 | `estados.json`                  | os 27 governos estaduais                                                                                                   |
 | `saude.json`, `shows/{UF}.json` | mortalidade infantil e gasto com shows                                                                                     |
+| `shows-recentes.json`           | as últimas contratações de show de cada UF                                                                                 |
 | `contratos.json`                | resumo nacional dos contratos das prefeituras                                                                              |
 | `sinais/`                       | por cidade: contratos sem licitação, perto do limite de dispensa e dados dos fornecedores                                  |
 | `emendas/`                      | emendas por cidade e por autor                                                                                             |

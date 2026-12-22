@@ -46,22 +46,33 @@ class ShowsSemanalTest(unittest.TestCase):
         self.assertEqual(pedidos, [date(2026, 12, 1), date(2027, 1, 1)])
         self.assertEqual(parte["anos"], [2025, 2026, 2027])
 
+    def test_recentes_limita_por_uf_e_ordena(self):
+        partes = [
+            {"uf": "AM", "municipios": {"1300805": [contrato("2026-12-01", 1.0), contrato("2026-12-18", 5.0), contrato("2026-12-18", 9.0)]}},
+            {"uf": "RO", "municipios": {"1100015": [contrato("2026-12-10", 3.0)], "9999999": [contrato("2026-12-20", 3.0)]}},
+        ]
+        out = pncp.recentes(partes, {"1300805": "Borba", "1100015": "Alta Floresta"}, date(2026, 12, 22), por_uf=2)
+        self.assertEqual([(c["uf"], c["data"], c["valor"]) for c in out["contratos"]], [("AM", "2026-12-18", 9.0), ("AM", "2026-12-18", 5.0), ("RO", "2026-12-10", 3.0)])
+
     def test_publicar_atualiza_so_as_ufs_coletadas(self):
         with tempfile.TemporaryDirectory() as tmp:
             raiz = Path(tmp)
             for codigo, uf in (("1300805", "AM"), ("1100015", "RO")):
                 write_json(raiz / "municipios" / f"{codigo}.json", {"uf": uf, "nome": "X", "shows": {"totais": [], "contratos": []}})
             write_json(raiz / "indice.json", {
-                "colunas": {"municipio": ["codigoIbge", "uf", "exercicio", "shows", "showsQtd"]},
-                "municipios": [["1300805", "AM", 2026, 0.0, 0], ["1100015", "RO", 2026, 0.3, 2]],
+                "colunas": {"municipio": ["codigoIbge", "nome", "uf", "exercicio", "shows", "showsQtd"]},
+                "municipios": [["1300805", "Borba", "AM", 2026, 0.0, 0], ["1100015", "Alta Floresta", "RO", 2026, 0.3, 2]],
+                "semDados": [],
                 "fontesDados": [{"id": "pncp", "periodicidade": "Mensal", "ultimaAtualizacao": "2026-12-16"}],
             })
             parte = {"uf": "AM", "anos": [2026], "municipios": {"1300805": [contrato("2026-12-18", 800000.0)]}}
             self.assertEqual(shows.publicar([parte], raiz, hoje=date(2026, 12, 22)), 1)
             indice = read_json(raiz / "indice.json")
-            self.assertEqual(indice["municipios"], [["1300805", "AM", 2026, 0.8, 1], ["1100015", "RO", 2026, 0.3, 2]])
+            self.assertEqual(indice["municipios"], [["1300805", "Borba", "AM", 2026, 0.8, 1], ["1100015", "Alta Floresta", "RO", 2026, 0.3, 2]])
             # Só uma UF coletada: a data da fonte não avança.
             self.assertEqual(indice["fontesDados"][0]["ultimaAtualizacao"], "2026-12-16")
+            recentes = read_json(raiz / "shows-recentes.json")
+            self.assertEqual([(c["municipio"], c["uf"], c["valor"]) for c in recentes["contratos"]], [("Borba", "AM", 800000.0)])
             detalhe = read_json(raiz / "municipios" / "1300805.json")
             self.assertEqual(detalhe["shows"]["totais"], [{"ano": 2026, "valor": 800000.0, "quantidade": 1}])
 

@@ -13,7 +13,7 @@ import { cotaParlamentarSchema, cotasResumoSchema } from "@/lib/api/contracts-co
 import { limiteMunicipioSchema, limiteResumoSchema } from "@/lib/api/contracts-limite";
 import { politicaMunicipioSchema, politicaResumoSchema } from "@/lib/api/contracts-politica";
 import { fornecedoresMunicipioSchema, sinaisMunicipioSchema } from "@/lib/api/contracts-sinais";
-import { contratosNacionalSchema } from "@/lib/api/contracts-v2";
+import { contratosNacionalSchema, showsRecentesSchema } from "@/lib/api/contracts-v2";
 import { getObservaApiBaseUrl } from "@/lib/data-source";
 
 type FetchOptions = {
@@ -78,6 +78,9 @@ export const observaApi = {
   },
   async getContratosNacional(options?: FetchOptions) {
     return contratosNacionalSchema.parse(await fetchJson("/contratos.json", options));
+  },
+  async getShowsRecentes(options?: FetchOptions) {
+    return showsRecentesSchema.parse(await fetchJson("/shows-recentes.json", options));
   },
   async getPoliticaMunicipio(codigoIbge: string, options?: FetchOptions) {
     if (!/^\d{7}$/.test(codigoIbge)) {

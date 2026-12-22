@@ -178,3 +178,20 @@ def detalhe_shows(contratos: list[dict]) -> dict:
         "totais": [{"ano": a, **t} for a, t in sorted(totais_por_ano(contratos).items())],
         "contratos": sorted(contratos, key=lambda c: -c["valor"])[:50],
     }
+
+
+def recentes(shows_por_uf: list[dict], nomes: dict[str, str], hoje: date, *, por_uf: int = 40) -> dict:
+    """shows-recentes.json: as últimas contratações publicadas em cada UF, da mais nova para a mais antiga."""
+    contratos = []
+    for parte in shows_por_uf:
+        da_uf = [
+            {"codigoIbge": codigo, "municipio": nomes[codigo], "uf": parte["uf"], **c}
+            for codigo, lista in parte["municipios"].items() if codigo in nomes
+            for c in lista
+        ]
+        contratos += sorted(da_uf, key=_mais_novo)[:por_uf]
+    return {"versao": 1, "atualizadoEm": hoje.isoformat(), "porUf": por_uf, "contratos": sorted(contratos, key=_mais_novo)}
+
+
+def _mais_novo(c: dict) -> tuple:
+    return (-date.fromisoformat(c["data"]).toordinal(), -c["valor"], c["pncp"] or "")

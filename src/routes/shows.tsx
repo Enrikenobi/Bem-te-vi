@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Info, Music, Ticket, Users } from "lucide-react";
 
+import { ShowsRecentes } from "@/components/contas/shows-recentes";
 import { TabelaMunicipios, type ColunaMunicipio } from "@/components/contas/tabela-municipios";
 import { DataFreshness, DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
+import { SectionHeading } from "@/components/section-heading";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Card } from "@/components/ui/card";
 import {
@@ -206,6 +208,12 @@ function ShowsPage() {
             </Select>
           </Card>
 
+          <ShowsRecentes key={uf} uf={uf === "todas" ? null : uf} />
+
+          <SectionHeading
+            title={`O ano fechado${ano ? ` de ${ano}` : ""}`}
+            description="Soma dos shows do ano, comparada com o que a prefeitura gastou em cada área."
+          />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <KpiCard
               label={`Gasto com shows${ano ? ` em ${ano}` : ""}`}
