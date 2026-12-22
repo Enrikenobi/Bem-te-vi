@@ -8,6 +8,8 @@ on:
     # Toda terça, 07:00 UTC (a segunda é do sinais.yml, que usa a mesma API).
     - cron: "0 7 * * 2"
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-utfrgq]
 
 permissions:
   contents: write
