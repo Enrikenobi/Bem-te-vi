@@ -7,6 +7,7 @@ import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
 import { SectionHeading } from "@/components/section-heading";
+import { SourceNote } from "@/components/source-note";
 import { Card } from "@/components/ui/card";
 import {
   Select,
@@ -242,11 +243,11 @@ function AutorPage() {
         </section>
       )}
 
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <SourceNote title="Fonte e notas">
         Indicar emendas faz parte do mandato; a lista mostra para onde o dinheiro foi, não aponta
         irregularidade. Entram só pagamentos à prefeitura e aos fundos municipais, pelo ano do
         pagamento. Fonte: Portal da Transparência (CGU).
-      </p>
+      </SourceNote>
     </div>
   );
 }

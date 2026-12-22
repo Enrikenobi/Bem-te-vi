@@ -87,7 +87,7 @@ export const fonteDadosSchema = z.object({
   id: z.string(),
   nome: z.string(),
   orgao: z.string(),
-  periodicidade: z.enum(["Mensal", "Bimestral", "Quadrimestral", "Anual", "Bienal"]),
+  periodicidade: z.enum(["Semanal", "Mensal", "Bimestral", "Quadrimestral", "Anual", "Bienal"]),
   ultimaAtualizacao: z.string(),
 });
 

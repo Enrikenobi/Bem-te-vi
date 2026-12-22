@@ -26,6 +26,7 @@ import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
 import { SegmentedControl } from "@/components/segmented-control";
+import { SourceNote } from "@/components/source-note";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -372,10 +373,10 @@ function LimitePage() {
               </Card>
             )}
             {r.semDetalhe > 0 && (
-              <p className="text-xs text-muted-foreground">
+              <SourceNote title="Nota de cobertura">
                 {formatNum(r.semDetalhe)} grupos perto do limite ainda não tiveram a modalidade
                 conferida no PNCP e ficam de fora até a próxima atualização.
-              </p>
+              </SourceNote>
             )}
           </section>
         </>

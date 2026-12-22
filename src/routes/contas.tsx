@@ -5,6 +5,7 @@ import { AlertOctagon, Building, Scale, Users, Wallet } from "lucide-react";
 
 import { TabelaMunicipios, type ColunaMunicipio } from "@/components/contas/tabela-municipios";
 import { DataFreshness, DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
+import { ExportCsvButton } from "@/components/export-csv-button";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { useMunicipiosData } from "@/hooks/use-observa-data";
 import { contagensContas, LIMITE_PESSOAL_MUNICIPIO, temContas } from "@/lib/contas";
+import { baixarCsv } from "@/lib/csv";
 import { formatNum, formatReais } from "@/lib/format";
 import type { Municipio } from "@/lib/observa-data";
 
@@ -183,11 +185,60 @@ function ContasPage() {
   const parte = (n: number) =>
     c.comDados ? `${Math.round((n / c.comDados) * 100)}% das cidades` : "";
 
+  const exportarCsv = () => {
+    const sufixoUf = uf === "todas" ? "brasil" : uf.toLowerCase();
+    baixarCsv(
+      `bemtevi-contas-${lista}-${sufixoUf}.csv`,
+      [
+        { header: "Código IBGE", value: (m) => m.codigoIbge ?? m.id },
+        { header: "Município", value: (m) => m.nome },
+        { header: "UF", value: (m) => m.uf },
+        { header: "População", value: (m) => m.populacao },
+        { header: "Exercício", value: (m) => m.exercicio },
+        { header: "Receita (R$ milhões)", value: (m) => Number(m.receita.toFixed(3)) },
+        { header: "Despesa (R$ milhões)", value: (m) => Number(m.despesa.toFixed(3)) },
+        {
+          header: "Déficit (R$ milhões)",
+          value: (m) => Number(Math.max(0, m.despesa - m.receita).toFixed(3)),
+        },
+        { header: "Anos no vermelho", value: (m) => m.deficitAnos ?? "" },
+        {
+          header: "Cobertura estrutura (%)",
+          value: (m) =>
+            m.coberturaEstrutura != null ? Number((m.coberturaEstrutura * 100).toFixed(1)) : "",
+        },
+        {
+          header: "Dependência de fora (%)",
+          value: (m) => (m.dependencia != null ? Number(m.dependencia.toFixed(1)) : ""),
+        },
+        {
+          header: "Caixa livre (R$ milhões)",
+          value: (m) => (m.caixaLivre != null ? Number(m.caixaLivre.toFixed(3)) : ""),
+        },
+        {
+          header: "Gasto com pessoal (%)",
+          value: (m) => (m.pessoalPct != null ? Number(m.pessoalPct.toFixed(1)) : ""),
+        },
+        { header: "Nota CAPAG", value: (m) => m.capag ?? "" },
+      ],
+      linhas,
+    );
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Quem gasta mais do que arrecada"
         description="As contas das prefeituras pelo balanço anual, pelo relatório de gestão fiscal e pela nota do Tesouro Nacional."
+        actions={
+          !isLoading && !error && comContas.length > 0 ? (
+            <ExportCsvButton
+              onClick={exportarCsv}
+              count={linhas.length}
+              disabled={linhas.length === 0}
+            />
+          ) : undefined
+        }
       />
       <DataFreshness source={source} onRetry={retry} />
 

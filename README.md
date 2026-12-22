@@ -150,12 +150,13 @@ python -m observa_etl uf --base /tmp/base.json --uf AC --data-dir ../public/data
 python -m observa_etl publicar --base /tmp/base.json --partes /tmp/parte-*.json --out-dir /tmp/v2
 ```
 
-Em produção, os workflows rodam uma vez por mês ou à mão (**Actions → Run workflow**)
+Em produção, os workflows rodam uma vez por mês (os shows, toda semana) ou à mão (**Actions → Run workflow**)
 e faz commit dos arquivos em `public/data/v2`. Na `main`, esse commit dispara o deploy.
 
 | Workflow                                                       | Dia   | O que gera                                                                       |
 | -------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------- |
 | [`etl.yml`](.github/workflows/etl.yml)                         | 10    | índice, municípios, estados, saúde, shows e contratos (horas: limite do SICONFI) |
+| [`shows.yml`](.github/workflows/shows.yml)                     | terça | shows publicados no PNCP no mês passado e no atual                               |
 | [`politica.yml`](.github/workflows/politica.yml)               | 12    | prefeitos, vereadores e câmaras                                                  |
 | [`emendas.yml`](.github/workflows/emendas.yml)                 | 13    | emendas por autor                                                                |
 | [`sinais.yml`](.github/workflows/sinais.yml)                   | 13    | sinais dos contratos                                                             |

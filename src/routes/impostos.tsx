@@ -7,6 +7,7 @@ import { DataFreshness, DataSkeleton, ErrorState } from "@/components/data-state
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
 import { SegmentedControl } from "@/components/segmented-control";
+import { SourceNote } from "@/components/source-note";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -280,15 +281,12 @@ function ImpostosPage() {
         </section>
       )}
 
-      <Card className="flex flex-col gap-2 p-5 text-sm">
-        <h3 className="text-base font-semibold">De onde vêm estes números</h3>
-        <p className="leading-relaxed text-muted-foreground">
-          Despesa por área: balanço anual (DCA, anexo I-E) entregue ao Tesouro no SICONFI. Pisos:
-          Demonstrativo Simplificado do RREO do 6º bimestre (anexo 14), também no SICONFI, com os
-          mesmos números que os governos lançam no SIOPE (educação) e no SIOPS (saúde). Nada aqui é
-          estimado: quando o relatório não existe, a página diz "sem dado".
-        </p>
-      </Card>
+      <SourceNote title="De onde vêm estes números">
+        Despesa por área: balanço anual (DCA, anexo I-E) entregue ao Tesouro no SICONFI. Pisos:
+        Demonstrativo Simplificado do RREO do 6º bimestre (anexo 14), também no SICONFI, com os
+        mesmos números que os governos lançam no SIOPE (educação) e no SIOPS (saúde). Nada aqui é
+        estimado: quando o relatório não existe, a página diz "sem dado".
+      </SourceNote>
     </div>
   );
 }

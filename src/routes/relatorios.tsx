@@ -6,6 +6,7 @@ import { DataFreshness } from "@/components/data-state";
 import { MunicipioPicker } from "@/components/municipio-picker";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
+import { SourceNote } from "@/components/source-note";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useMunicipiosData, useObservaDataSource } from "@/hooks/use-observa-data";
@@ -158,13 +159,18 @@ function DadosAbertosPage() {
           </Card>
         ))}
       </div>
-      <p className="text-sm text-muted-foreground">
+      <SourceNote title="Reprodutibilidade e código aberto">
         O código que gera esses arquivos (ETL em Python) está no{" "}
-        <a href={REPO_URL} className="font-medium text-primary underline underline-offset-2">
+        <a
+          href={REPO_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-primary underline underline-offset-2"
+        >
           repositório do projeto
         </a>
-        .
-      </p>
+        . Todos os arquivos usam licença CC BY 4.0.
+      </SourceNote>
     </div>
   );
 }

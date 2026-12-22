@@ -120,6 +120,18 @@ def revisar(contratos: list[dict]) -> list[dict]:
     return out
 
 
+def contratos_de_show(itens: list[dict]):
+    """(código IBGE, contrato resumido) das contratações que são show e têm cidade e valor."""
+    for item in itens:
+        codigo = (item.get("unidadeOrgao") or {}).get("codigoIbge")
+        if eh_show(item) and codigo and valor(item):
+            yield str(codigo), resumo_item(item)
+
+
+def ordenar(contratos: list[dict]) -> list[dict]:
+    return sorted(revisar(contratos), key=lambda c: (c["data"], -c["valor"]))
+
+
 def build_shows_uf(uf: str, anos: list[int], cache: dict[str, dict] | None = None, *, ate: date | None = None) -> dict:
     """-> {"uf", "anos", "municipios": {codigoIbge: [contrato...]}}.
 
@@ -140,16 +152,11 @@ def build_shows_uf(uf: str, anos: list[int], cache: dict[str, dict] | None = Non
         for inicio, fim in meses(ano, ate):
             itens = fetch_inexigibilidades(uf, inicio, fim)
             buscados += len(itens)
-            for item in itens:
-                if not eh_show(item):
-                    continue
-                codigo = (item.get("unidadeOrgao") or {}).get("codigoIbge")
-                if not codigo or not valor(item):
-                    continue
-                municipios.setdefault(str(codigo), []).append(resumo_item(item))
+            for codigo, contrato in contratos_de_show(itens):
+                municipios.setdefault(codigo, []).append(contrato)
         log.info("PNCP %s %s: %d inexigibilidades lidas até agora", uf, ano, buscados)
     for codigo in list(municipios):
-        municipios[codigo] = sorted(revisar(municipios[codigo]), key=lambda c: (c["data"], -c["valor"]))
+        municipios[codigo] = ordenar(municipios[codigo])
     return {"uf": uf, "anos": anos, "municipios": municipios}
 
 
@@ -163,3 +170,11 @@ def totais_por_ano(contratos: list[dict]) -> dict[int, dict]:
         t["valor"] = round(t["valor"] + c["valor"], 2)
         t["quantidade"] += 1
     return out
+
+
+def detalhe_shows(contratos: list[dict]) -> dict:
+    """Bloco `shows` do arquivo da cidade: totais por ano e os 50 maiores contratos."""
+    return {
+        "totais": [{"ano": a, **t} for a, t in sorted(totais_por_ano(contratos).items())],
+        "contratos": sorted(contratos, key=lambda c: -c["valor"])[:50],
+    }

@@ -1,0 +1,107 @@
+name: ETL shows
+
+# Atualiza só os shows (inexigibilidades do PNCP publicadas no mês passado e no atual) em
+# public/data/v2: shows/{UF}.json, o bloco `shows` das cidades e as colunas dos índices.
+# A leitura dos dois últimos anos inteiros continua no etl.yml, todo mês.
+on:
+  schedule:
+    # Toda terça, 07:00 UTC (a segunda é do sinais.yml, que usa a mesma API).
+    - cron: "0 7 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      # PNCP: uma UF por job, no máximo 6 ao mesmo tempo, um pedido por vez.
+      max-parallel: 6
+      matrix:
+        uf: [AC, AL, AM, AP, BA, CE, ES, GO, MA, MG, MS, MT, PA, PB, PE, PI, PR, RJ, RN, RO, RR, RS, SC, SE, SP, TO]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Às vezes o PNCP recusa todas as conexões de uma máquina. O job publicar tenta de novo, de outra.
+      - name: PNCP ${{ matrix.uf }}
+        id: coleta
+        continue-on-error: true
+        working-directory: etl
+        run: python -m observa_etl.shows coletar --uf ${{ matrix.uf }} --data-dir ../public/data/v2 --out ../work/shows-${{ matrix.uf }}.json
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.coleta.outcome == 'success' }}
+        with:
+          name: shows-${{ matrix.uf }}
+          path: work/shows-${{ matrix.uf }}.json
+          retention-days: 7
+
+  publicar:
+    needs: coletar
+    # Publica mesmo se alguma UF falhar: ela fica com os dados anteriores.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Parte da ponta atual da branch, que pode ter andado durante a rodada.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: work
+          pattern: shows-*
+          merge-multiple: true
+
+      - name: Tentar de novo as UFs que falharam
+        working-directory: etl
+        run: |
+          for arquivo in ../public/data/v2/shows/*.json; do
+            uf=$(basename "$arquivo" .json)
+            [ -f "../work/shows-$uf.json" ] && continue
+            echo "Nova tentativa: $uf"
+            python -m observa_etl.shows coletar --uf "$uf" --data-dir ../public/data/v2 --out "../work/shows-$uf.json" || break
+          done
+
+      - name: Atualizar arquivos do site
+        working-directory: etl
+        run: python -m observa_etl.shows publicar --partes ../work/shows-*.json --data-dir ../public/data/v2
+
+      - name: Gravar dados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A public/data/v2
+          if git diff --cached --quiet; then
+            echo "Dados sem mudanças."
+          else
+            git commit -q -m "data: atualiza shows das prefeituras (PNCP)"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi
+
+      # Os dados já foram gravados; o erro só avisa que alguma UF ficou com a semana anterior.
+      - name: Conferir se vieram todas as UFs
+        run: |
+          faltam=""
+          for arquivo in public/data/v2/shows/*.json; do
+            uf=$(basename "$arquivo" .json)
+            [ -f "work/shows-$uf.json" ] || faltam="$faltam $uf"
+          done
+          if [ -n "$faltam" ]; then echo "::error::Sem resposta do PNCP para:$faltam"; exit 1; fi

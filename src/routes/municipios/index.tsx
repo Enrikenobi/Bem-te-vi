@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 
 import { DataFreshness, DataSkeleton, EmptyState, ErrorState } from "@/components/data-state";
+import { ExportCsvButton } from "@/components/export-csv-button";
 import { PageHeader } from "@/components/page-header";
 import { Paginacao, usePaginacao } from "@/components/paginacao";
 import { SearchInput } from "@/components/search-input";
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { useMunicipiosIndexData, useReceitasByMunicipio } from "@/hooks/use-observa-data";
 import { getMunicipioAnalytics } from "@/lib/analytics";
+import { baixarCsv } from "@/lib/csv";
 import { formatNum, formatBRL } from "@/lib/observa-data";
 import { formatMilhoes } from "@/lib/format";
 import { municipioPathParam } from "@/lib/municipio-url";
@@ -62,11 +64,40 @@ function MunicipiosPage() {
   const temIdh = visiveis.some((m) => m.idh !== null);
   const temScore = visiveis.some((m) => !m.codigoIbge);
 
+  const exportarCsv = () => {
+    const sufixoUf = uf === "todas" ? "brasil" : uf.toLowerCase();
+    baixarCsv(
+      `bemtevi-municipios-${sufixoUf}.csv`,
+      [
+        { header: "Código IBGE", value: (m) => m.codigoIbge ?? m.id },
+        { header: "Município", value: (m) => m.nome },
+        { header: "UF", value: (m) => m.uf },
+        { header: "População", value: (m) => m.populacao },
+        { header: "Porte", value: (m) => m.porte },
+        { header: "Exercício", value: (m) => m.exercicio },
+        { header: "Receita (R$ milhões)", value: (m) => Number(m.receita.toFixed(3)) },
+        { header: "Despesa (R$ milhões)", value: (m) => Number(m.despesa.toFixed(3)) },
+        { header: "Receita per capita (R$)", value: (m) => Number(m.receitaPerCapita.toFixed(2)) },
+        { header: "Status", value: (m) => m.status },
+      ],
+      filtered,
+    );
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Municípios"
         description="Base nacional de municípios brasileiros monitorados pela plataforma."
+        actions={
+          !isLoading && !error ? (
+            <ExportCsvButton
+              onClick={exportarCsv}
+              count={filtered.length}
+              disabled={filtered.length === 0}
+            />
+          ) : undefined
+        }
       />
 
       <DataFreshness source={source} onRetry={retry} />

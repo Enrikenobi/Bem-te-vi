@@ -19,7 +19,7 @@ export type FonteDados = {
   id: string;
   nome: string;
   orgao: string;
-  periodicidade: "Mensal" | "Bimestral" | "Quadrimestral" | "Anual" | "Bienal";
+  periodicidade: "Semanal" | "Mensal" | "Bimestral" | "Quadrimestral" | "Anual" | "Bienal";
   ultimaAtualizacao: string;
 };
 
