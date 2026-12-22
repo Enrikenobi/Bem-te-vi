@@ -20,7 +20,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from . import pncp
-from .build import mi, read_json, write_json
+from .build import mi, nomes_municipios, read_json, write_json
 
 log = logging.getLogger("observa_etl")
 
@@ -60,7 +60,7 @@ def coletar(uf: str, publicado: dict, *, ate: date | None = None) -> dict:
 
 
 def publicar(partes: list[dict], data_dir: Path, *, hoje: date | None = None) -> int:
-    """Grava shows/{UF}.json, o bloco `shows` das cidades e as colunas dos índices. -> cidades alteradas."""
+    """Grava shows/{UF}.json, o bloco `shows` das cidades, as colunas dos índices e shows-recentes.json. -> cidades alteradas."""
     alteradas = 0
     ufs = {p["uf"] for p in partes}
     shows = {codigo: contratos for p in partes for codigo, contratos in p["municipios"].items()}
@@ -91,6 +91,10 @@ def publicar(partes: list[dict], data_dir: Path, *, hoje: date | None = None) ->
                 if len(ufs) == TOTAL_UFS:
                     fonte["ultimaAtualizacao"] = (hoje or date.today()).isoformat()
         write_json(path, indice)
+    # Relê todas as UFs: as que não foram coletadas agora também entram na lista.
+    todas = [read_json(p) for p in sorted((data_dir / "shows").glob("*.json"))]
+    nomes = nomes_municipios(read_json(data_dir / "indice.json"))
+    write_json(data_dir / "shows-recentes.json", pncp.recentes(todas, nomes, hoje or date.today()))
     log.info("Shows de %d UFs publicados; %d cidades alteradas", len(ufs), alteradas)
     return alteradas
 

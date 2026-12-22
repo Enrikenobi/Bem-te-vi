@@ -150,6 +150,20 @@ export const showsMunicipioSchema = z.object({
   ),
   contratos: z.array(showContratoSchema),
 });
+// shows-recentes.json: as últimas contratações de show publicadas em cada UF, da mais nova para a mais antiga.
+export const showsRecentesSchema = z.object({
+  versao: z.literal(1),
+  atualizadoEm: z.string(),
+  porUf: z.number().int(),
+  contratos: z.array(
+    showContratoSchema.extend({
+      codigoIbge: z.string(),
+      municipio: z.string(),
+      uf: z.string().length(2),
+    }),
+  ),
+});
+export type ShowsRecentes = z.infer<typeof showsRecentesSchema>;
 export type ShowContrato = z.infer<typeof showContratoSchema>;
 export type ShowsMunicipio = z.infer<typeof showsMunicipioSchema>;
 

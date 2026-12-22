@@ -54,6 +54,11 @@ export function resumoShows(lista: LinhaShows[]) {
   return { total, quantidade, cidades };
 }
 
+/** Tira a marca do sistema de compras do começo do objeto: "[LICITANET] - Show..." -> "Show...". */
+export function limparObjeto(objeto: string) {
+  return objeto.replace(/^\s*\[[^\]]*\]\s*-?\s*/, "") || objeto;
+}
+
 /** "17217985000104-1-000284/2025" -> página da contratação no PNCP. */
 export function linkPncp(numeroControle?: string | null) {
   const m = numeroControle?.match(/^(\d{14})-\d+-(\d+)\/(\d{4})$/);

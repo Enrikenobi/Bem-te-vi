@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   funcoesAbaixoDeShows,
+  limparObjeto,
   linkPncp,
   pesoNaSaude,
   resumoShows,
@@ -14,6 +15,11 @@ describe("shows", () => {
       funcoesAbaixoDeShows(2, { Saúde: 30, Educação: 40, "Assistência Social": 1.5, Cultura: 0 }),
     ).toEqual(["Assistência Social"]);
     expect(funcoesAbaixoDeShows(2, { Transporte: 1 })).toEqual([]);
+  });
+
+  it("tira a marca do sistema de compras do objeto", () => {
+    expect(limparObjeto("[LICITANET] - Show da banda X")).toBe("Show da banda X");
+    expect(limparObjeto("Show da banda [X]")).toBe("Show da banda [X]");
   });
 
   it("calcula o peso frente à saúde", () => {
